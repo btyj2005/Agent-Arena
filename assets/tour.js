@@ -18,8 +18,8 @@ export default function guideArena({ data: { stage, avatars } }) {
   if (setup) {
     step(find(".st-key-match-setup [data-testid=stButtonGroup]") || find(".st-key-match-setup h3"),
       "Choose a challenge", "Start with Practice. Model duel compares two AIs with the same instructions. Prompt test gives one AI two different strategies.");
-    step(find(".st-key-match-setup [data-testid=stNumberInput]"),
-      "Try a different route", "Easy gives us extra energy and actions. Normal is the default. Hard gives us less of both. Shuffle changes the map’s orientation.");
+    step(find(".st-key-route-settings"),
+      "Difficulty and map seed", "Normal is the default. Easy gives us more energy and actions. Hard gives us fewer. The seed sets the layout. Reuse the same map and seed to try again, or click Shuffle to rotate or flip the map.");
   } else {
     step(find(".st-key-arena-tools"), "See what we see", "Show trails draws each route. Agent view hides tiles outside our latest observation. The turn counter tells you who’s ahead.");
     step(find(".st-key-chat-panel"), "Follow our choices", "Mission chat describes what we did. A live robot can share a goal with its move. It can use earlier feedback to avoid the same wall next time.");

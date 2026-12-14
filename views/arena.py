@@ -96,13 +96,18 @@ def _setup() -> None:
                 )
             layout = st.selectbox("Map", tuple(LAYOUTS), index=tuple(LAYOUTS).index(defaults["layout"]),
                                   key="arena_map", filter_mode=None)
-            difficulty = st.selectbox("Difficulty", tuple(DIFFICULTIES),
-                                      index=tuple(DIFFICULTIES).index(difficulty_name(defaults["difficulty"])),
-                                      filter_mode=None)
-            with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
-                seed = st.number_input("Map seed", min_value=0, max_value=999_999, value=defaults["seed"],
-                                       step=1, key="arena_seed", help="Repeat this number to replay the same layout.")
-                st.button("Shuffle", icon=":material/shuffle:", on_click=_shuffle)
+            with st.container(key="route-settings"):
+                difficulty = st.selectbox("Difficulty", tuple(DIFFICULTIES),
+                                          index=tuple(DIFFICULTIES).index(difficulty_name(defaults["difficulty"])),
+                                          filter_mode=None)
+                with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
+                    seed = st.number_input(
+                        "Map seed", min_value=0, max_value=999_999, value=defaults["seed"],
+                        step=1, key="arena_seed",
+                        help="This number selects a rotation or flip of the map. Use the same map and seed "
+                             "to repeat a layout, or click Shuffle to try another one.",
+                    )
+                    st.button("Shuffle", icon=":material/shuffle:", on_click=_shuffle)
             live = mode != PRACTICE
             if live and not api_key():
                 st.caption("Open Settings in the top bar to connect NVIDIA Build.")
