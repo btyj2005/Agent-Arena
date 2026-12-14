@@ -16,6 +16,7 @@ from prompts.profiles import PROFILES
 from views.art import agent_avatar
 from views.render import LEGEND, agent_panel, board
 from views.state import api_key, archive
+from views.tour import render_tour, request_tour
 
 PRACTICE = "Practice"
 DUEL = "Model duel"
@@ -82,20 +83,21 @@ def _setup() -> None:
             elif mode == DUEL:
                 st.caption("One prompt, two live models. Both use your NVIDIA key.")
                 challengers = [name for name in (MINIMAX, MISTRAL, DEFAULT_MODEL) if name != model.model]
-                opponent = st.selectbox("Beta model", challengers, format_func=MODEL_NAMES.get)
+                opponent = st.selectbox("Beta model", challengers, format_func=MODEL_NAMES.get, filter_mode=None)
                 profiles = ("Engineered", "Engineered")
                 model = replace(model, timeout=30)
             else:
                 st.caption("One live model. Try different instructions for each robot.")
                 a, b = st.columns(2)
                 profiles = tuple(
-                    col.selectbox(f"{name} prompt", tuple(PROFILES), index=tuple(PROFILES).index(profiles[i]))
+                    col.selectbox(f"{name} prompt", tuple(PROFILES), index=tuple(PROFILES).index(profiles[i]),
+                                  filter_mode=None)
                     for i, (name, col) in enumerate(zip(LABELS, (a, b)))
                 )
             layout = st.selectbox("Map", tuple(LAYOUTS), index=tuple(LAYOUTS).index(defaults["layout"]),
-                                  key="arena_map")
+                                  key="arena_map", filter_mode=None)
             difficulty = st.selectbox("Difficulty", tuple(DIFFICULTIES),
-                                      index=tuple(DIFFICULTIES).index(defaults["difficulty"]))
+                                      index=tuple(DIFFICULTIES).index(defaults["difficulty"]), filter_mode=None)
             with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
                 seed = st.number_input("Map seed", min_value=0, max_value=999_999, value=defaults["seed"],
                                        step=1, key="arena_seed", help="Repeat this number to replay the same layout.")
@@ -103,7 +105,8 @@ def _setup() -> None:
             live = mode != PRACTICE
             if live and not api_key():
                 st.caption("Open Settings in the top bar to connect NVIDIA Build.")
-            start = st.button("Start match", type="primary", icon=":material/play_arrow:", width="stretch")
+            start = st.button("Start match", type="primary", icon=":material/play_arrow:", width="stretch",
+                              key="start-match")
             config = PairConfig(
                 mode=LIVE if live else DEMO, layout=layout, difficulty=difficulty, seed=int(seed),
                 profiles=profiles, custom=(session.custom_alpha, session.custom_beta) if live else ("", ""),
@@ -218,7 +221,7 @@ def _technical_details(pair: Experiment, team: int, index: int) -> None:
     ], hide_index=True, width="stretch")
     selected = st.selectbox("Inspect a tool result", range(len(recent) - 1, -1, -1),
                             format_func=lambda item: f"#{item + 1} · {recent[item].tool}",
-                            key=f"trace_{pair.id}_{team}")
+                            key=f"trace_{pair.id}_{team}", filter_mode=None)
     st.json(recent[selected].result, expanded=False)
 
 
@@ -289,11 +292,14 @@ def comparison(pair: Experiment, index: int) -> str:
 
 
 def arena_page(results_page) -> None:
-    st.title("Core recovery")
+    with st.container(horizontal=True, key="arena-heading", vertical_alignment="center"):
+        st.title("Core recovery", width="content")
+        st.button("How to play", key="guide-button", icon=":material/help:", on_click=request_tour)
     pair = st.session_state.pair
     if pair is None:
         st.write("Collect three gold cores and reach the green exit before energy or actions run out.")
         _setup()
+        render_tour("setup")
         return
     session = st.session_state
     config = pair.config
@@ -345,3 +351,4 @@ def arena_page(results_page) -> None:
                         _technical_details(pair, team, index)
 
     controls_and_board()
+    render_tour("replay" if session.replay else "results" if pair.finished else "playing")

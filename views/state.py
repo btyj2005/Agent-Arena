@@ -45,6 +45,11 @@ def save_setting(name: str, widget_key: str) -> None:
     st.session_state[name] = st.session_state[widget_key]
 
 
+def connect_visitor() -> None:
+    # Do not use stored credentials as widget defaults. The form clears on submission.
+    st.session_state.visitor_nim_key = st.session_state.visitor_key_input.strip()
+
+
 def archive(pair: Experiment) -> None:
     if pair.finished and not pair.saved:
         st.session_state.history = [pair.result(traces=True), *st.session_state.history][:24]

@@ -62,3 +62,20 @@ def test_practice_starts_on_first_turn_and_reduced_motion_survives_navigation():
     assert len(pair.frames) == 2
     assert all(frame.event_count == 1 for frame in pair.frames[1])
     assert not any(run.model_calls for run in pair.runs)
+    app.button(key="guide-button").click().run()
+    assert not app.exception
+    assert not app.session_state["automatic"]
+    assert app.session_state["guide_count"] == 1
+    assert len(app.session_state["pair"].frames) == 2
+
+
+def test_guide_launch_from_home_never_creates_a_match_or_resubmits_a_visitor_key():
+    app = AppTest.from_file(APP, default_timeout=15).run()
+    app.session_state["visitor_nim_key"] = "placeholder-for-test"
+    app.button(key="home-guide").click().run()
+    assert not app.exception
+    assert app.session_state["guide_count"] == 1
+    assert app.session_state["pair"] is None
+    assert not app.session_state["offer_guide"]
+    assert not app.text_input
+    assert "placeholder-for-test" not in str(app.get("html"))

@@ -59,7 +59,7 @@ def dashboard_page() -> None:
         })
     st.dataframe(performance, hide_index=True, width="stretch")
 
-    chart = st.selectbox("Choose a metric", tuple(CHARTS))
+    chart = st.selectbox("Choose a metric", tuple(CHARTS), filter_mode=None)
     key = CHARTS[chart]
     chart_rows = [row for row in rows if row[key] is not None]
     if not chart_rows:
@@ -92,7 +92,7 @@ def dashboard_page() -> None:
                                                 for row in item["agents"])]
     if mode == LIVE and eligible:
         st.subheader("LCEL mission report")
-        selected = st.selectbox("Report trial", [item["id"] for item in eligible])
+        selected = st.selectbox("Report trial", [item["id"] for item in eligible], filter_mode=None)
         st.caption("Generate one optional NVIDIA explanation of already calculated metrics. This is a separate request.")
         reports = st.session_state.setdefault("reports", {})
         if selected not in reports and st.button("Explain these results"):

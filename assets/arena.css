@@ -1,4 +1,3 @@
-<style>
 :root {
   --space:#0d0e19;
   --panel:#171928;
@@ -20,6 +19,14 @@
   max-width:1320px;
   padding:2rem clamp(1rem,4vw,3.5rem) 4rem;
 }
+/* Community Cloud adds a 60px toolbar across the whole viewport, including
+   transparent space to the left of its Fork and GitHub buttons. */
+body:has([data-testid="stToolbar"] [data-testid="stBaseButton-header"]) [data-testid="stMain"] {
+  scroll-padding-top:4rem;
+}
+body:has([data-testid="stToolbar"] [data-testid="stBaseButton-header"]) [data-testid="stMainBlockContainer"] {
+  padding-top:4rem;
+}
 [data-testid="stMain"] h1, [data-testid="stMain"] h2, [data-testid="stMain"] h3 {
   color:var(--text);
   letter-spacing:-.035em;
@@ -40,7 +47,7 @@
 }
 button:not([disabled]), [data-testid="stPageLink"] a, [data-testid="stLinkButton"] a, summary {
   transition:background-color var(--feedback), border-color var(--feedback), color var(--feedback),
-    box-shadow var(--feedback), transform .2s cubic-bezier(.15,.8,.3,1.25);
+    box-shadow var(--feedback), filter var(--feedback), transform .22s cubic-bezier(.2,.74,.22,1);
 }
 [data-testid="stMain"] :is(.stButton,.stLinkButton,.stDownloadButton,.stPopover) :is(button,a) {
   border-radius:10px;
@@ -58,7 +65,7 @@ button:not([disabled]), [data-testid="stPageLink"] a, [data-testid="stLinkButton
   [data-testid="stMain"] :is(.stButton,.stLinkButton,.stDownloadButton,.stPopover) :is(button,a):hover:not(:disabled) {
     border-color:var(--alpha);
     box-shadow:0 3px 18px #a988ff20;
-    transform:translateY(-2px);
+    transform:translateY(-1px);
   }
   [data-testid="stMain"] [data-testid="stBaseButton-primary"]:hover:not(:disabled) {
     background:#cdbbff;
@@ -76,6 +83,25 @@ button:not([disabled]), [data-testid="stPageLink"] a, [data-testid="stLinkButton
   outline:2px solid var(--beta);
   outline-offset:3px;
 }
+/* Keep the anchor still while a menu is opening, closing, or under the pointer. */
+[data-testid="stMain"] :is(.stPopover,.stSelectbox) button:is(:hover,:active,:focus) {
+  transform:none !important;
+}
+.stSelectbox :is([role="group"],[role="combobox"],button,[aria-haspopup="listbox"]) {
+  cursor:pointer;
+  caret-color:transparent;
+  user-select:none;
+}
+.stSelectbox :is([role="group"],button[aria-haspopup="listbox"]) {
+  transition:border-color .18s ease, box-shadow .2s ease, background-color .2s ease;
+}
+.stSelectbox :is([role="group"],button[aria-haspopup="listbox"]):not([role="group"] button):hover {
+  box-shadow:0 0 0 2px #b69bff52;
+}
+.stSelectbox [aria-haspopup="listbox"] svg { transition:transform .2s ease-out; }
+.stSelectbox [aria-haspopup="listbox"][aria-expanded="true"] svg { transform:rotate(180deg); }
+[role="listbox"] [role="option"] { cursor:pointer; transition:background-color .13s ease; }
+[role="listbox"] [role="option"]:hover { background-color:#30284e; }
 .st-key-arena-nav {
   border-bottom:1px solid var(--edge);
   padding:0 0 1rem;
@@ -220,7 +246,7 @@ button:not([disabled]), [data-testid="stPageLink"] a, [data-testid="stLinkButton
   margin:auto;
 }
 .arena-board img { display:block; width:100%; }
-.tile-inspector { position:absolute; inset:5px; display:grid; grid-template-columns:repeat(var(--size),1fr); }
+.tile-inspector { position:absolute; inset:5px; display:grid; grid-template:repeat(var(--size),minmax(0,1fr)) / repeat(var(--size),minmax(0,1fr)); }
 .tile-inspector span { position:static; cursor:help; border-radius:8px; transition:box-shadow var(--feedback),background-color var(--feedback); }
 .tile-inspector span:is(:hover,:focus-visible,:focus) { box-shadow:inset 0 0 0 2px var(--team); outline:none; background-color:#ffffff12; }
 .tile-inspector span::after {
@@ -272,7 +298,6 @@ button:not([disabled]), [data-testid="stPageLink"] a, [data-testid="stLinkButton
 .speaker span { color:var(--muted); font-size:.78rem; white-space:nowrap; }
 [data-testid="stMetricValue"] { font-size:clamp(1.1rem,2.6vw,1.75rem); }
 /* Motion shared across the six views. Only new content enters during play. */
-@keyframes wink { 35% { transform:rotate(-8deg) translateY(-4px); } 72% { transform:rotate(4deg); } }
 @keyframes glint { 0%,78% { background-position:100% 0; } 100% { background-position:0 0; } }
 @keyframes connect { to { stroke-dashoffset:-32; } }
 @keyframes grow { from { transform:scaleY(.04); } }
@@ -280,11 +305,36 @@ button:not([disabled]), [data-testid="stPageLink"] a, [data-testid="stLinkButton
 .st-key-arena-nav [data-testid="stMarkdownContainer"] p:has(>strong)::before {
   background:linear-gradient(125deg,#b69bff 17%,#58e3d1 33%,#fff 46%,#b69bff 62%,#58e3d1 93%);
   background-size:300% 100%;
-  animation:glint 6s ease infinite;
+  animation:glint 3.8s ease infinite;
 }
 [class*="st-key-view-"] { animation:arrive .28s cubic-bezier(.2,.75,.3,1); }
 [data-testid="stMain"] :is([data-testid="stAlert"],[data-testid="stPlotlyChart"],[role="tabpanel"],details[open] > :not(summary)),
-[data-testid="stPopoverBody"],[role="listbox"] { animation:arrive .18s ease-out; }
+[data-testid="stPopoverBody"],[role="listbox"] { animation:menu-open .16s ease-out; }
+@keyframes menu-open { from { opacity:.3; } to { opacity:1; } }
+@keyframes float-bot { 0%,100% { translate:0 0; } 50% { translate:0 -3px; } }
+@keyframes sparkle {
+  0%,65%,100% { opacity:0; transform:scale(.16) rotate(0); }
+  80% { opacity:1; transform:scale(1) rotate(90deg); }
+}
+.intro-bot img,.competitor-head img { animation:float-bot 2.8s ease-in-out infinite; }
+.team-1 img,.st-key-arena-boards [data-testid="stColumn"]:nth-child(2) .competitor-head img { animation-delay:-1.3s; }
+.tile-inspector [data-tile="core"]::before {
+  content:"";
+  display:block;
+  position:relative;
+  top:14%;
+  left:51%;
+  width:32%;
+  aspect-ratio:1;
+  clip-path:polygon(50% 0,60% 39%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 39%);
+  background:#fffbd6;
+  opacity:0;
+  pointer-events:none;
+  animation:sparkle 3s ease-in-out infinite;
+}
+.tile-inspector [data-tile="core"]:nth-child(odd)::before { animation-delay:-1.4s; }
+.tile-inspector [data-tile="core"]:nth-child(3n)::before { animation-delay:-.7s; }
+.intro-bot img,.competitor-head img { transition:transform .26s cubic-bezier(.22,.76,.18,1); }
 .arena-card,.st-key-lab-alpha,.st-key-lab-beta,[data-testid="stMetric"],
 [data-baseweb="select"] > div,[data-baseweb="textarea"],[data-baseweb="input"],
 .st-key-arena-nav [data-testid="stIconMaterial"],.arena-legend img,.intro-bot img {
@@ -304,9 +354,10 @@ button:not([disabled]), [data-testid="stPageLink"] a, [data-testid="stLinkButton
 @media(hover:hover) {
   [data-testid="stGraphVizChart"] .node:hover path { fill:#47396f; }
   .scene:hover { transform:translateY(-5px) scale(1.035); }
-  :is(.intro-bot,.competitor-head):hover img { animation:wink .5s ease; }
+  :is(.intro-bot,.competitor-head,.invitation,.lesson-tip):hover img { transform:rotate(-7deg) scale(1.12); }
+  :is(.intro-bot,.competitor-head).team-1:hover img { transform:rotate(7deg) scale(1.12); }
   .arena-legend span:hover img { transform:translateY(-2px) scale(1.15); }
-  .st-key-arena-nav :is(a,button):hover [data-testid="stIconMaterial"] { transform:translateY(-2px); }
+  .st-key-arena-nav a:hover [data-testid="stIconMaterial"] { transform:translateY(-2px); }
   :is(.arena-card,[data-testid="stMetric"]):hover { transform:translateY(-3px); border-color:#736497; background-color:#1c1e32; }
   :is([data-baseweb="select"] > div,[data-baseweb="textarea"],[data-baseweb="input"]):hover { box-shadow:0 0 0 2px #b69bff50; }
 }
@@ -320,6 +371,9 @@ button:not([disabled]), [data-testid="stPageLink"] a, [data-testid="stLinkButton
   .model-name { margin:.28rem 0 .45rem; }
   .stats { padding:.45rem 0 .65rem; }
   .arena-board { max-width:max(280px,calc(100vh - 430px)); }
+  body:has([data-testid="stToolbar"] [data-testid="stBaseButton-header"]) .arena-board {
+    max-width:max(280px,calc(100vh - 470px));
+  }
 }
 @media(max-width:1100px) {
   .st-key-arena-layout [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] :is(.st-key-chat-panel,.st-key-match-setup)) { flex-direction:column; }
@@ -394,6 +448,8 @@ button:not([disabled]), [data-testid="stPageLink"] a, [data-testid="stLinkButton
   .tile-inspector { inset:2px; }
 }
 @media(max-width:380px) {
+  .st-key-view-how-it-works [data-testid="stButtonGroup"] button { padding-inline:.36rem; }
+  .st-key-view-how-it-works [data-testid="stButtonGroup"] button p { font-size:.8rem; }
   .st-key-arena-nav [data-testid="stPageLink"] a { padding-inline:.2rem; }
   .st-key-arena-nav [data-testid="stPageLink"] a p, [class*="st-key-learn-menu-"] button p { font-size:.8rem; }
   .st-key-match-setup { padding:.8rem; }
@@ -410,4 +466,3 @@ button:not([disabled]), [data-testid="stPageLink"] a, [data-testid="stLinkButton
   .st-key-arena-nav :is(a,button):hover [data-testid="stIconMaterial"],.arena-legend span:hover img { transform:none !important; }
   [data-testid="stMain"] :is(button,a,summary) { transition:background-color 90ms,color 90ms,box-shadow 90ms !important; }
 }
-</style>

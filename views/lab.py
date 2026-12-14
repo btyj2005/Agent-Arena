@@ -36,6 +36,7 @@ def lab_page(arena_page) -> None:
                     f'<strong>{name.title()}</strong></div>')
             selected[name] = st.selectbox(
                 f"{name.title()} profile", tuple(PROFILES),
+                filter_mode=None,
                 index=tuple(PROFILES).index(defaults[name]), key=f"lab_profile_{name}",
             )
             custom[name] = st.text_area(

@@ -136,12 +136,12 @@ def scene(animated: bool = True) -> str:
     motion = """
     <style>
     @media (prefers-reduced-motion:no-preference) {
-      .bot { animation:drift 3.8s ease-in-out infinite; }
-      .shadow { animation:shade 3.8s ease-in-out infinite; }
-      .eyes { transform-origin:32px 30px; animation:blink 6s ease infinite; }
-      .beta .bot,.beta .shadow,.beta .eyes { animation-delay:-1.6s; }
-      .star { animation:shine 4.5s ease-in-out infinite alternate; }
-      .meteor { animation:shoot 8s ease-out infinite; }
+      .bot { animation:drift 2.9s ease-in-out infinite; }
+      .shadow { animation:shade 2.9s ease-in-out infinite; }
+      .eyes { transform-origin:32px 30px; animation:blink 4.4s ease infinite; }
+      .beta .bot,.beta .shadow,.beta .eyes { animation-delay:-1.25s; }
+      .star { animation:shine 2.6s ease-in-out infinite alternate; }
+      .meteor { animation:shoot 5s ease-out infinite; }
       @keyframes drift { 50% { transform:translateY(-5px); } }
       @keyframes shade { 50% { opacity:.34; } }
       @keyframes blink { 46%,51% { transform:scaleY(1); } 48% { transform:scaleY(.12); } }

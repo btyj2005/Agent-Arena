@@ -116,7 +116,9 @@ def board(arena: ArenaMap, state: Snapshot, team: int, events: list[Trace], *,
                 label = f'{"Alpha" if team == 0 else "Beta"} · {label}'
             # Only special tiles need keyboard stops. Tap or hover any tile to inspect it.
             focus = 0 if (name != "floor" and label != "Out of view") or point == state.position else -1
-            targets.append(f'<span tabindex="{focus}" aria-label="{label}. {tip}" data-tip="{label} · {tip}"></span>')
+            kind = name if label != "Out of view" else "hidden"
+            targets.append(f'<span tabindex="{focus}" data-tile="{kind}" aria-label="{label}. {tip}" '
+                           f'data-tip="{label} · {tip}"></span>')
     event = events[-1] if events and animate else None
     box = f"0 0 {size} {size}"
     src = svg_url(box, contents + _actor(state, team, event))

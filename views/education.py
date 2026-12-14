@@ -7,6 +7,7 @@ from agents.nvidia import DEFAULT_ENDPOINT, DEFAULT_MODEL, MINIMAX, MODEL_NAMES,
 from views.art import agent_avatar, motion_image, scene
 from views.render import card
 from views.state import publish_link
+from views.tour import request_tour
 
 LESSONS = [
     ("11, 13", "NVIDIA NIM and ChatNVIDIA", "agents/nvidia.py"),
@@ -27,7 +28,7 @@ APPLICATIONS = [
 ]
 
 
-def overview_page(arena_page, how_page_link) -> None:
+def overview_page(arena_page) -> None:
     with st.container(key="arena-hero"):
         left, right = st.columns([1, 1.07], vertical_alignment="center")
         with left:
@@ -36,10 +37,20 @@ def overview_page(arena_page, how_page_link) -> None:
                 '<h1>Agent <em>Arena</em></h1>'
                 '<p>Two robots. Three energy cores. Which AI can find its way out before the battery runs dry?</p></div>'
             )
-            with st.container(horizontal=True, vertical_alignment="center"):
+            if st.session_state.get("offer_guide", True):
+                with st.container(horizontal=True, vertical_alignment="center", key="first-visit"):
+                    st.html(f'<div class="invitation"><img src="{agent_avatar(0)}" alt="Alpha">'
+                            '<p>New here? Click <b>How to play</b> and I’ll show you how we choose our moves.</p></div>')
+                    if st.button("✕", type="tertiary", key="dismiss-guide",
+                                 help="Dismiss this tip"):
+                        st.session_state.offer_guide = False
+                        st.rerun()
+            with st.container(horizontal=True, vertical_alignment="center", key="home-actions"):
                 if st.button("Enter Arena", type="primary", icon=":material/play_arrow:"):
                     st.switch_page(arena_page)
-                st.page_link(how_page_link, label="How it works", icon=":material/arrow_forward:", icon_position="right")
+                if st.button("How to play", icon=":material/help:", type="tertiary", key="home-guide"):
+                    request_tour()
+                    st.switch_page(arena_page)
         with right:
             animated = not st.session_state.reduce_motion
             st.html(motion_image(scene(animated), scene(False) if animated else None,
@@ -66,14 +77,29 @@ def overview_page(arena_page, how_page_link) -> None:
         repository = publish_link("ARENA_REPOSITORY_URL")
         if repository:
             st.link_button("View on GitHub", repository, icon=":material/code:")
-        st.caption("An independent Republic Polytechnic student project inspired by NVIDIA’s "
-                   "Building LLM Applications With Prompt Engineering course. Explore how agents can plan "
+        st.caption("An independent Republic Polytechnic student project. Explore how agents can plan "
                    "routes and manage limited resources in warehouses and deliveries.")
 
 
 def how_page() -> None:
     st.title("How It Works")
     st.write("Each turn, the AI sees nearby tiles, chooses an action and learns what changed.")
+    st.subheader("How an agent plays")
+    topic = st.segmented_control("Explore a lesson", ["Prompts", "Tools", "Memory", "Evaluation"],
+                                 default="Prompts", required=True, label_visibility="collapsed")
+    examples = {
+        "Prompts": ("Give the AI a strategy", "Instructions change how the same model plays. In Prompt Lab, "
+                    "ask Beta to avoid hazards. Compare its route with Alpha’s on the same map."),
+        "Tools": ("Turn a choice into an action", "A model can ask to move one tile. LangChain passes that request to the game. "
+                  "Python blocks a move into a wall and tells the model what happened."),
+        "Memory": ("Use earlier feedback", "Each robot has its own conversation history. After a blocked move, the AI "
+                   "can use that feedback on its next turn. It can still make the same mistake."),
+        "Evaluation": ("Measure the outcome", "Python counts the actions and energy used. An optional AI "
+                       "report explains these numbers. A schema checks that the report includes its limitations."),
+    }
+    lesson, example = examples[topic]
+    st.html(f'<div class="lesson-tip"><img src="{agent_avatar(int(topic in ("Tools", "Evaluation")))}" alt="">'
+            f'<div><strong>{lesson}</strong><p>{escape(example)}</p></div></div>')
     st.graphviz_chart(
         """digraph {
           graph [bgcolor="transparent", rankdir="LR", pad=".25", nodesep=".35"]
@@ -110,11 +136,11 @@ def how_page() -> None:
                 language="python", wrap_lines=True)
         st.write("The parallel branches read the same result and prepare different facts. The next stages format "
                  "the prompt, query the model and parse a Pydantic report.")
-    st.subheader("NVIDIA course mapping")
+    st.subheader("Explore the code")
     repository = publish_link("ARENA_REPOSITORY_URL")
-    for lesson, feature, path in LESSONS:
+    for _, feature, path in LESSONS:
         code = f"[{path}]({repository}/blob/main/{path})" if repository else f"`{path}`"
-        st.markdown(f"**Lessons {lesson}** · {feature} · {code}")
+        st.markdown(f"{feature} · {code}")
     if repository:
         st.link_button("Read the learning walkthrough ↗", f"{repository}/blob/main/docs/walkthrough.md")
 

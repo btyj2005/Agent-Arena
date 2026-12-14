@@ -17,13 +17,13 @@ I built this project to apply lessons from NVIDIA’s *Building LLM Applications
 
 ## Quick start
 
-1. Open the [public Streamlit application](https://btyj-agent-arena.streamlit.app/) and select **Enter Arena**.
+1. Open the [public Streamlit application](https://btyj-agent-arena.streamlit.app/). Select **How to play** for a guided tour or **Enter Arena** to jump straight in.
 2. Choose **Practice** to play without a key. Pick a map and difficulty, then select **Start match** for the first turn. **Shuffle** changes the map orientation.
 3. Use **Next turn** or **Auto play**. Follow purple Alpha and teal Beta in **Mission chat**. Tap or hover over tiles for details. **Agent view** limits the map to each robot’s current observation. Open **Technical details** to inspect tool arguments and results.
 4. After the match, use **Replay** to revisit turns from this session. Open **Results** for charts and CSV or JSON exports. Practice matches appear under **Deterministic demo**.
-5. To play live, enter your NVIDIA Build key under **Settings**. Select **Model duel** to compare two models, or apply profiles in **Prompt Lab** and use **Prompt test**. Live decisions begin when you start a match. Both live modes appear under **NVIDIA live** in Results.
+5. To play live, enter your own NVIDIA Build key under **Settings** and select **Use for this session**. The input clears after submission. **Disconnect** removes the key and stops an active live match. Select **Model duel** to compare two models, or apply profiles in **Prompt Lab** and use **Prompt test**. Live decisions begin when you start a match. Both live modes appear under **NVIDIA live** in Results.
 
-Use **Settings → Reduce motion** to turn off movement effects across the app. Device preferences for reduced motion also apply.
+Open **How to play** during a match to pause automatic turns. Use Back, Next or the arrow keys to move through the tour. Choose **Skip tutorial** or press Escape to exit. **Learn → How It Works** explains prompts, tools, memory and evaluation with examples from the game. Use **Settings → Reduce motion** to turn off movement effects across the app. Device preferences for reduced motion also apply.
 
 ![Agent comparison and Mission chat](showcase/screenshots/08-action-explanations.png)
 
