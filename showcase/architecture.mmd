@@ -1,0 +1,9 @@
+flowchart LR
+    O[Local observation] --> P[Prompt and history]
+    P --> N[NVIDIA NIM via ChatNVIDIA]
+    N --> T[One LangChain tool]
+    D[Deterministic demo policy] --> T
+    T --> G[Python mission validation]
+    G --> O
+    G --> R[Trace, replay and metrics]
+    R --> L[Optional LCEL report]

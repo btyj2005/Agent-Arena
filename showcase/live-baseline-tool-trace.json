@@ -1,0 +1,880 @@
+{
+  "mode": "NVIDIA live",
+  "layout": "Crosswind",
+  "seed": 42,
+  "difficulty": "Survey",
+  "model": {
+    "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "endpoint": "https://integrate.api.nvidia.com/v1",
+    "temperature": 0.2,
+    "max_tokens": 512,
+    "timeout": 15
+  },
+  "limits": {
+    "model_calls": 64,
+    "tool_calls": 64,
+    "seconds": 240
+  },
+  "started_utc": "2026-12-14T01:45:48+00:00",
+  "agents": [
+    {
+      "agent": "Alpha",
+      "profile": "Basic",
+      "prompt_version": "5b9aec478ebd",
+      "policy": null,
+      "outcome": "api_failure",
+      "reason": "rate_limited",
+      "cores": 1,
+      "energy_remaining": 28,
+      "energy_used": 16,
+      "actions": 16,
+      "invalid_actions": 6,
+      "tool_calls": 18,
+      "model_calls": 21,
+      "execution_seconds": 18.084,
+      "input_tokens": 50121,
+      "output_tokens": 412,
+      "usage_responses": 18,
+      "trace_excerpt": [
+        {
+          "tool": "check_status",
+          "arguments": {},
+          "result": {
+            "ok": true,
+            "message": "Observation recorded.",
+            "position": [
+              6,
+              0
+            ],
+            "energy": 44,
+            "actions_remaining": 52,
+            "cores": 0,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": ""
+          },
+          "before": {
+            "position": [
+              6,
+              0
+            ],
+            "energy": 44,
+            "actions": 0,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              6,
+              0
+            ],
+            "energy": 44,
+            "actions": 0,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:45:49.759+00:00"
+        },
+        {
+          "tool": "collect_resource",
+          "arguments": {},
+          "result": {
+            "ok": true,
+            "message": "Collected energy core 1 of 3.",
+            "position": [
+              4,
+              0
+            ],
+            "energy": 41,
+            "actions_remaining": 49,
+            "cores": 1,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": "",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  2,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  1
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  5,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  5,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  6,
+                  0
+                ],
+                "tile": "start"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              4,
+              0
+            ],
+            "energy": 42,
+            "actions": 2,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              4,
+              0
+            ],
+            "energy": 41,
+            "actions": 3,
+            "collected": [
+              [
+                4,
+                0
+              ]
+            ],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:45:55.067+00:00"
+        },
+        {
+          "tool": "move",
+          "arguments": {
+            "direction": "south"
+          },
+          "result": {
+            "ok": false,
+            "message": "Move blocked by a wall or the map boundary.",
+            "position": [
+              4,
+              0
+            ],
+            "energy": 40,
+            "actions_remaining": 48,
+            "cores": 1,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": "",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  2,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  1
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  5,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  5,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  6,
+                  0
+                ],
+                "tile": "start"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              4,
+              0
+            ],
+            "energy": 41,
+            "actions": 3,
+            "collected": [
+              [
+                4,
+                0
+              ]
+            ],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              4,
+              0
+            ],
+            "energy": 40,
+            "actions": 4,
+            "collected": [
+              [
+                4,
+                0
+              ]
+            ],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:45:57.000+00:00"
+        },
+        {
+          "tool": "move",
+          "arguments": {
+            "direction": "north"
+          },
+          "result": {
+            "ok": false,
+            "message": "Move blocked by a wall or the map boundary.",
+            "position": [
+              4,
+              0
+            ],
+            "energy": 39,
+            "actions_remaining": 47,
+            "cores": 1,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": "",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  2,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  1
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  5,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  5,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  6,
+                  0
+                ],
+                "tile": "start"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              4,
+              0
+            ],
+            "energy": 40,
+            "actions": 4,
+            "collected": [
+              [
+                4,
+                0
+              ]
+            ],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              4,
+              0
+            ],
+            "energy": 39,
+            "actions": 5,
+            "collected": [
+              [
+                4,
+                0
+              ]
+            ],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:45:57.644+00:00"
+        }
+      ]
+    },
+    {
+      "agent": "Beta",
+      "profile": "Basic",
+      "prompt_version": "5b9aec478ebd",
+      "policy": null,
+      "outcome": "api_failure",
+      "reason": "rate_limited",
+      "cores": 1,
+      "energy_remaining": 27,
+      "energy_used": 17,
+      "actions": 17,
+      "invalid_actions": 9,
+      "tool_calls": 18,
+      "model_calls": 20,
+      "execution_seconds": 13.673,
+      "input_tokens": 52673,
+      "output_tokens": 421,
+      "usage_responses": 18,
+      "trace_excerpt": [
+        {
+          "tool": "scan_environment",
+          "arguments": {},
+          "result": {
+            "ok": true,
+            "message": "Observation recorded.",
+            "position": [
+              6,
+              0
+            ],
+            "energy": 44,
+            "actions_remaining": 52,
+            "cores": 0,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": "",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  4,
+                  0
+                ],
+                "tile": "core"
+              },
+              {
+                "position": [
+                  5,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  5,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  6,
+                  0
+                ],
+                "tile": "start"
+              },
+              {
+                "position": [
+                  6,
+                  1
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  6,
+                  2
+                ],
+                "tile": "floor"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              6,
+              0
+            ],
+            "energy": 44,
+            "actions": 0,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              6,
+              0
+            ],
+            "energy": 44,
+            "actions": 0,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:45:50.399+00:00"
+        },
+        {
+          "tool": "move",
+          "arguments": {
+            "direction": "south"
+          },
+          "result": {
+            "ok": false,
+            "message": "Move blocked by a wall or the map boundary.",
+            "position": [
+              4,
+              0
+            ],
+            "energy": 40,
+            "actions_remaining": 48,
+            "cores": 1,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": "",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  2,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  1
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  5,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  5,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  6,
+                  0
+                ],
+                "tile": "start"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              4,
+              0
+            ],
+            "energy": 41,
+            "actions": 3,
+            "collected": [
+              [
+                4,
+                0
+              ]
+            ],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              4,
+              0
+            ],
+            "energy": 40,
+            "actions": 4,
+            "collected": [
+              [
+                4,
+                0
+              ]
+            ],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:45:55.737+00:00"
+        },
+        {
+          "tool": "move",
+          "arguments": {
+            "direction": "north"
+          },
+          "result": {
+            "ok": false,
+            "message": "Move blocked by a wall or the map boundary.",
+            "position": [
+              4,
+              0
+            ],
+            "energy": 39,
+            "actions_remaining": 47,
+            "cores": 1,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": "",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  2,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  1
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  5,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  5,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  6,
+                  0
+                ],
+                "tile": "start"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              4,
+              0
+            ],
+            "energy": 40,
+            "actions": 4,
+            "collected": [
+              [
+                4,
+                0
+              ]
+            ],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              4,
+              0
+            ],
+            "energy": 39,
+            "actions": 5,
+            "collected": [
+              [
+                4,
+                0
+              ]
+            ],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:45:56.362+00:00"
+        },
+        {
+          "tool": "move",
+          "arguments": {
+            "direction": "east"
+          },
+          "result": {
+            "ok": true,
+            "message": "Moved east. Energy spent: 1.",
+            "position": [
+              5,
+              0
+            ],
+            "energy": 38,
+            "actions_remaining": 46,
+            "cores": 1,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": "",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  3,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  5,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  5,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  6,
+                  0
+                ],
+                "tile": "start"
+              },
+              {
+                "position": [
+                  6,
+                  1
+                ],
+                "tile": "floor"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              4,
+              0
+            ],
+            "energy": 39,
+            "actions": 5,
+            "collected": [
+              [
+                4,
+                0
+              ]
+            ],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              5,
+              0
+            ],
+            "energy": 38,
+            "actions": 6,
+            "collected": [
+              [
+                4,
+                0
+              ]
+            ],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:45:58.326+00:00"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Collect three cores and extract. Before each move, check the latest visible tile at the target coordinate. Choose only a confirmed passable tile. Never repeat a blocked direction from the same position. If you reach a dead end, backtrack to the last junction with an unvisited passable branch. Track visited coordinates from your tool results.

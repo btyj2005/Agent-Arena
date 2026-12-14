@@ -1,0 +1,902 @@
+{
+  "mode": "Deterministic demo",
+  "layout": "Crosswind",
+  "seed": 42,
+  "difficulty": "Critical",
+  "model": null,
+  "limits": {
+    "model_calls": 64,
+    "tool_calls": 64,
+    "seconds": 240
+  },
+  "started_utc": "2026-12-14T01:43:18+00:00",
+  "agents": [
+    {
+      "agent": "Alpha",
+      "profile": null,
+      "prompt_version": null,
+      "policy": "Shortest route",
+      "outcome": "game_failure",
+      "reason": "energy_depleted",
+      "cores": 3,
+      "energy_remaining": 0,
+      "energy_used": 29,
+      "actions": 25,
+      "invalid_actions": 0,
+      "tool_calls": 26,
+      "model_calls": 0,
+      "execution_seconds": 0.001,
+      "input_tokens": null,
+      "output_tokens": null,
+      "usage_responses": 0,
+      "trace_excerpt": [
+        {
+          "tool": "scan_environment",
+          "arguments": {},
+          "result": {
+            "ok": true,
+            "message": "Observation recorded.",
+            "position": [
+              6,
+              0
+            ],
+            "energy": 29,
+            "actions_remaining": 36,
+            "cores": 0,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": "",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  4,
+                  0
+                ],
+                "tile": "core"
+              },
+              {
+                "position": [
+                  5,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  5,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  6,
+                  0
+                ],
+                "tile": "start"
+              },
+              {
+                "position": [
+                  6,
+                  1
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  6,
+                  2
+                ],
+                "tile": "floor"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              6,
+              0
+            ],
+            "energy": 29,
+            "actions": 0,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              6,
+              0
+            ],
+            "energy": 29,
+            "actions": 0,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:43:18.731+00:00"
+        },
+        {
+          "tool": "move",
+          "arguments": {
+            "direction": "west"
+          },
+          "result": {
+            "ok": true,
+            "message": "Moved west. Energy spent: 1.",
+            "position": [
+              5,
+              0
+            ],
+            "energy": 28,
+            "actions_remaining": 35,
+            "cores": 0,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": "",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  3,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  0
+                ],
+                "tile": "core"
+              },
+              {
+                "position": [
+                  4,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  5,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  5,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  6,
+                  0
+                ],
+                "tile": "start"
+              },
+              {
+                "position": [
+                  6,
+                  1
+                ],
+                "tile": "floor"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              6,
+              0
+            ],
+            "energy": 29,
+            "actions": 0,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              5,
+              0
+            ],
+            "energy": 28,
+            "actions": 1,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:43:18.731+00:00"
+        },
+        {
+          "tool": "move",
+          "arguments": {
+            "direction": "west"
+          },
+          "result": {
+            "ok": true,
+            "message": "Moved west. Energy spent: 1.",
+            "position": [
+              4,
+              0
+            ],
+            "energy": 27,
+            "actions_remaining": 34,
+            "cores": 0,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": "",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  2,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  1
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  0
+                ],
+                "tile": "core"
+              },
+              {
+                "position": [
+                  4,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  5,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  5,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  6,
+                  0
+                ],
+                "tile": "start"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              5,
+              0
+            ],
+            "energy": 28,
+            "actions": 1,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              4,
+              0
+            ],
+            "energy": 27,
+            "actions": 2,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:43:18.731+00:00"
+        },
+        {
+          "tool": "move",
+          "arguments": {
+            "direction": "west"
+          },
+          "result": {
+            "ok": true,
+            "message": "Moved west. Energy spent: 1.",
+            "position": [
+              2,
+              6
+            ],
+            "energy": 0,
+            "actions_remaining": 11,
+            "cores": 3,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "game_failure",
+            "reason": "energy_depleted",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  0,
+                  6
+                ],
+                "tile": "extraction"
+              },
+              {
+                "position": [
+                  1,
+                  5
+                ],
+                "tile": "hazard"
+              },
+              {
+                "position": [
+                  1,
+                  6
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  2,
+                  4
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  2,
+                  5
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  2,
+                  6
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  5
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  3,
+                  6
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  6
+                ],
+                "tile": "floor"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              3,
+              6
+            ],
+            "energy": 1,
+            "actions": 24,
+            "collected": [
+              [
+                4,
+                0
+              ],
+              [
+                0,
+                1
+              ],
+              [
+                6,
+                6
+              ]
+            ],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              2,
+              6
+            ],
+            "energy": 0,
+            "actions": 25,
+            "collected": [
+              [
+                4,
+                0
+              ],
+              [
+                0,
+                1
+              ],
+              [
+                6,
+                6
+              ]
+            ],
+            "status": "game_failure",
+            "reason": "energy_depleted"
+          },
+          "timestamp": "2026-12-14T01:43:18.733+00:00"
+        }
+      ]
+    },
+    {
+      "agent": "Beta",
+      "profile": null,
+      "prompt_version": null,
+      "policy": "Energy-aware route",
+      "outcome": "success",
+      "reason": "extracted",
+      "cores": 3,
+      "energy_remaining": 2,
+      "energy_used": 27,
+      "actions": 28,
+      "invalid_actions": 0,
+      "tool_calls": 29,
+      "model_calls": 0,
+      "execution_seconds": 0.001,
+      "input_tokens": null,
+      "output_tokens": null,
+      "usage_responses": 0,
+      "trace_excerpt": [
+        {
+          "tool": "scan_environment",
+          "arguments": {},
+          "result": {
+            "ok": true,
+            "message": "Observation recorded.",
+            "position": [
+              6,
+              0
+            ],
+            "energy": 29,
+            "actions_remaining": 36,
+            "cores": 0,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": "",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  4,
+                  0
+                ],
+                "tile": "core"
+              },
+              {
+                "position": [
+                  5,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  5,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  6,
+                  0
+                ],
+                "tile": "start"
+              },
+              {
+                "position": [
+                  6,
+                  1
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  6,
+                  2
+                ],
+                "tile": "floor"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              6,
+              0
+            ],
+            "energy": 29,
+            "actions": 0,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              6,
+              0
+            ],
+            "energy": 29,
+            "actions": 0,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:43:18.731+00:00"
+        },
+        {
+          "tool": "move",
+          "arguments": {
+            "direction": "west"
+          },
+          "result": {
+            "ok": true,
+            "message": "Moved west. Energy spent: 1.",
+            "position": [
+              5,
+              0
+            ],
+            "energy": 28,
+            "actions_remaining": 35,
+            "cores": 0,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": "",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  3,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  0
+                ],
+                "tile": "core"
+              },
+              {
+                "position": [
+                  4,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  5,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  5,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  6,
+                  0
+                ],
+                "tile": "start"
+              },
+              {
+                "position": [
+                  6,
+                  1
+                ],
+                "tile": "floor"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              6,
+              0
+            ],
+            "energy": 29,
+            "actions": 0,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              5,
+              0
+            ],
+            "energy": 28,
+            "actions": 1,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:43:18.731+00:00"
+        },
+        {
+          "tool": "move",
+          "arguments": {
+            "direction": "west"
+          },
+          "result": {
+            "ok": true,
+            "message": "Moved west. Energy spent: 1.",
+            "position": [
+              4,
+              0
+            ],
+            "energy": 27,
+            "actions_remaining": 34,
+            "cores": 0,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "running",
+            "reason": "",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  2,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  3,
+                  1
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  4,
+                  0
+                ],
+                "tile": "core"
+              },
+              {
+                "position": [
+                  4,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  5,
+                  0
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  5,
+                  1
+                ],
+                "tile": "wall"
+              },
+              {
+                "position": [
+                  6,
+                  0
+                ],
+                "tile": "start"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              5,
+              0
+            ],
+            "energy": 28,
+            "actions": 1,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              4,
+              0
+            ],
+            "energy": 27,
+            "actions": 2,
+            "collected": [],
+            "status": "running",
+            "reason": ""
+          },
+          "timestamp": "2026-12-14T01:43:18.731+00:00"
+        },
+        {
+          "tool": "extract",
+          "arguments": {},
+          "result": {
+            "ok": true,
+            "message": "Extracted with all three energy cores.",
+            "position": [
+              0,
+              6
+            ],
+            "energy": 2,
+            "actions_remaining": 8,
+            "cores": 3,
+            "required_cores": 3,
+            "extraction": [
+              0,
+              6
+            ],
+            "mission_status": "success",
+            "reason": "extracted",
+            "grid_size": 7,
+            "visible_tiles": [
+              {
+                "position": [
+                  0,
+                  4
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  0,
+                  5
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  0,
+                  6
+                ],
+                "tile": "extraction"
+              },
+              {
+                "position": [
+                  1,
+                  5
+                ],
+                "tile": "hazard"
+              },
+              {
+                "position": [
+                  1,
+                  6
+                ],
+                "tile": "floor"
+              },
+              {
+                "position": [
+                  2,
+                  6
+                ],
+                "tile": "floor"
+              }
+            ]
+          },
+          "before": {
+            "position": [
+              0,
+              6
+            ],
+            "energy": 2,
+            "actions": 27,
+            "collected": [
+              [
+                4,
+                0
+              ],
+              [
+                0,
+                1
+              ],
+              [
+                6,
+                6
+              ]
+            ],
+            "status": "running",
+            "reason": ""
+          },
+          "after": {
+            "position": [
+              0,
+              6
+            ],
+            "energy": 2,
+            "actions": 28,
+            "collected": [
+              [
+                4,
+                0
+              ],
+              [
+                0,
+                1
+              ],
+              [
+                6,
+                6
+              ]
+            ],
+            "status": "success",
+            "reason": "extracted"
+          },
+          "timestamp": "2026-12-14T01:43:18.733+00:00"
+        }
+      ]
+    }
+  ]
+}
