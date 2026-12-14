@@ -52,14 +52,16 @@ class Experiment:
         self.map = make_map(config.layout, config.seed)
         self.runs = []
         for index in range(2):
+            # Demo policies have no prompt dependency, including a pending Custom selection.
+            live = config.mode == LIVE
             prompt = build_prompt(
-                config.profiles[index], config.custom[index],
+                config.profiles[index] if live else "Basic", config.custom[index] if live else "",
                 model_calls=config.limits.model_calls, tool_calls=config.limits.tool_calls,
                 seconds=config.limits.seconds,
             )
             self.runs.append(AgentRun(
                 Mission(self.map, DIFFICULTIES[config.difficulty]), prompt, config.limits,
-                policy=DEMO_POLICIES[index] if config.mode == DEMO else None,
+                policy=None if live else DEMO_POLICIES[index],
                 config=config.model, api_key=api_key, model=mock_models[index] if mock_models else None,
             ))
         self.frames = [self._frames()]

@@ -23,7 +23,7 @@ def test_streamlit_reruns_keep_a_single_session_and_a_separate_visitor_starts_cl
 
 
 def test_replay_frames_are_immutable_and_an_interruption_does_not_double_count():
-    pair = Experiment(PairConfig())
+    pair = Experiment(PairConfig(profiles=("Custom", "Custom")))
     pair.step()
     initial = pair.frames[0]
     first = pair.frames[1]
