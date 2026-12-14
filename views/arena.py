@@ -11,7 +11,7 @@ from agents.nvidia import DEFAULT_ENDPOINT, DEFAULT_MODEL, MINIMAX, MISTRAL, MOD
 from agents.run import DEMO_POLICIES, describe_action, explain_action
 from evaluation.experiment import DEMO, LIVE, LABELS, Experiment, PairConfig
 from game.engine import Mission, Snapshot
-from game.maps import DIFFICULTIES, LAYOUTS, make_map
+from game.maps import DIFFICULTIES, LAYOUTS, difficulty_name, make_map
 from prompts.profiles import PROFILES
 from views.art import agent_avatar
 from views.render import LEGEND, agent_panel, board
@@ -97,7 +97,8 @@ def _setup() -> None:
             layout = st.selectbox("Map", tuple(LAYOUTS), index=tuple(LAYOUTS).index(defaults["layout"]),
                                   key="arena_map", filter_mode=None)
             difficulty = st.selectbox("Difficulty", tuple(DIFFICULTIES),
-                                      index=tuple(DIFFICULTIES).index(defaults["difficulty"]), filter_mode=None)
+                                      index=tuple(DIFFICULTIES).index(difficulty_name(defaults["difficulty"])),
+                                      filter_mode=None)
             with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
                 seed = st.number_input("Map seed", min_value=0, max_value=999_999, value=defaults["seed"],
                                        step=1, key="arena_seed", help="Repeat this number to replay the same layout.")

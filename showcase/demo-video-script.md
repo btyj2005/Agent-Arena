@@ -2,7 +2,7 @@
 
 **0–10 seconds.** Show Overview. “I built Agent Arena after NVIDIA’s prompt engineering course to understand what happens when a language model can take actions through tools.”
 
-**10–25 seconds.** Open Agent Arena and start the key-free demo. Choose Crosswind, Critical and seed 42. “Both agents start with the same map, energy and goal. I’m using the deterministic demo to show how the tools work.”
+**10–25 seconds.** Open Agent Arena and start the key-free demo. Choose Crosswind, Hard and seed 42. “Both agents start with the same map, energy and goal. I’m using the deterministic demo to show how the tools work.”
 
 **25–40 seconds.** Take a step, open the tool trace and run the pair automatically. “Here is an actual tool call and the game’s response. Python checks the rules and records what changed.”
 

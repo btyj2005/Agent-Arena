@@ -7,6 +7,16 @@ from evaluation.experiment import Experiment, PairConfig
 APP = Path(__file__).resolve().parents[1] / "app.py"
 
 
+def test_difficulty_labels_preserve_old_match_budgets():
+    assert PairConfig().difficulty == "Normal"
+    for old, new, energy, actions in (("Survey", "Easy", 44, 52), ("Standard", "Normal", 35, 44),
+                                     ("Critical", "Hard", 29, 36)):
+        pair = Experiment(PairConfig(difficulty=old))
+        assert pair.result()["difficulty"] == new
+        for run in pair.runs:
+            assert (run.mission.difficulty.energy, run.mission.difficulty.actions) == (energy, actions)
+
+
 def test_streamlit_reruns_keep_a_single_session_and_a_separate_visitor_starts_clean():
     first = AppTest.from_file(APP, default_timeout=10).run()
     assert not first.exception

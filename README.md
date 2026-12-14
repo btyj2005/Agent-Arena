@@ -18,7 +18,7 @@ I built this project to apply lessons from NVIDIA’s *Building LLM Applications
 ## Quick start
 
 1. Open the [public Streamlit application](https://btyj-agent-arena.streamlit.app/). Select **How to play** for a guided tour or **Enter Arena** to jump straight in.
-2. Choose **Practice** to play without a key. Pick a map and difficulty, then select **Start match** for the first turn. **Shuffle** changes the map orientation.
+2. Choose **Practice** to play without a key. Pick a map and difficulty, then select **Start match** for the first turn. **Shuffle** changes the map orientation. Easy gives you 44 energy and 52 actions, Normal starts with 35 and 44, and Hard starts with 29 and 36.
 3. Use **Next turn** or **Auto play**. Follow purple Alpha and teal Beta in **Mission chat**. Tap or hover over tiles for details. **Agent view** limits the map to each robot’s current observation. Open **Technical details** to inspect tool arguments and results.
 4. After the match, use **Replay** to revisit turns from this session. Open **Results** for charts and CSV or JSON exports. Practice matches appear under **Deterministic demo**.
 5. To play live, enter your own NVIDIA Build key under **Settings** and select **Use for this session**. The input clears after submission. **Disconnect** removes the key and stops an active live match. Select **Model duel** to compare two models, or apply profiles in **Prompt Lab** and use **Prompt test**. Live decisions begin when you start a match. Both live modes appear under **NVIDIA live** in Results.
@@ -104,7 +104,7 @@ On macOS or Linux, create the environment with `python3.12 -m venv .venv` and us
 ### Reproduce an experiment
 
 ```powershell
-.\.venv\Scripts\python.exe -m evaluation.runner --mode demo --map Crosswind --difficulty Critical --seeds 2 42 108 315 --out runs/demo.json
+.\.venv\Scripts\python.exe -m evaluation.runner --mode demo --map Crosswind --difficulty Hard --seeds 2 42 108 315 --out runs/demo.json
 .\.venv\Scripts\python.exe -m evaluation.runner --mode live --map Crosswind --alpha Basic --beta Engineered --seeds 42 108 315 --out runs/live.json
 .\.venv\Scripts\python.exe -m pytest -q
 ```
@@ -113,7 +113,7 @@ The demo is reproducible for a given seed. A seed controls the map, even in live
 
 ### Observed demo results
 
-On Crosswind, Critical difficulty, across seeds 2, 42, 108 and 315, the shortest-route policy extracted in **1 of 4** missions and the energy-aware policy extracted in **4 of 4**. These runs used Python policies. [Demo trace excerpt](showcase/demo-tool-trace.json)
+On Crosswind, Hard difficulty (originally called Critical), across seeds 2, 42, 108 and 315, the shortest-route policy extracted in **1 of 4** missions and the energy-aware policy extracted in **4 of 4**. These runs used Python policies. [Demo trace excerpt](showcase/demo-tool-trace.json)
 
 ### Observed NVIDIA results
 

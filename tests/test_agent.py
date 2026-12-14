@@ -45,7 +45,7 @@ def prompt(profile="Basic", custom="", limits=DEFAULT_LIMITS):
 
 
 def agent(messages: Iterator, limits=DEFAULT_LIMITS):
-    mission = Mission(make_map("Crosswind", 2), DIFFICULTIES["Standard"])
+    mission = Mission(make_map("Crosswind", 2), DIFFICULTIES["Normal"])
     fake = MockToolModel(messages=messages)
     return AgentRun(mission, prompt(limits=limits), limits, config=ModelConfig(), model=fake), fake
 
@@ -155,7 +155,7 @@ def test_provider_failures_have_sanitized_results_and_bounded_retries(code, reas
     class FailingModel(MockToolModel):
         def _generate(self, *args, **kwargs):
             raise OfflineProviderError("private provider response")
-    mission = Mission(make_map("Circuit", 2), DIFFICULTIES["Standard"])
+    mission = Mission(make_map("Circuit", 2), DIFFICULTIES["Normal"])
     run = AgentRun(mission, prompt(), DEFAULT_LIMITS, config=ModelConfig(),
                    model=FailingModel(messages=iter([])))
     run.step()
@@ -173,7 +173,7 @@ def test_prompt_versions_shared_rules_and_custom_braces():
     with pytest.raises(ValueError):
         prompt("Custom")
     assert "direction" in MoveArguments.model_json_schema()["properties"]
-    assert set(item.name for item in mission_tools(Mission(make_map("Circuit", 0), DIFFICULTIES["Standard"]))) == {
+    assert set(item.name for item in mission_tools(Mission(make_map("Circuit", 0), DIFFICULTIES["Normal"]))) == {
         "move", "scan_environment", "inspect_inventory", "check_status", "collect_resource", "extract"
     }
 

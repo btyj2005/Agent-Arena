@@ -6,7 +6,7 @@ import streamlit as st
 
 from evaluation.experiment import Experiment
 
-DEFAULTS = {"layout": "Crosswind", "difficulty": "Standard", "seed": 42, "alpha": "Basic", "beta": "Engineered"}
+DEFAULTS = {"layout": "Crosswind", "difficulty": "Normal", "seed": 42, "alpha": "Basic", "beta": "Engineered"}
 REPOSITORY_URL = "https://github.com/btyj2005/Agent-Arena"
 
 

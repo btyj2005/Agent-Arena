@@ -9,7 +9,7 @@ from evaluation.experiment import DEFAULT_LIMITS, DEMO, LIVE, Experiment, PairCo
 from agents.run import Limits
 from evaluation.metrics import as_csv, comparison_rows, success_summary
 from agents.nvidia import ModelConfig
-from game.maps import DIFFICULTIES, LAYOUTS
+from game.maps import DIFFICULTIES, LAYOUTS, difficulty_name
 from prompts.profiles import PROFILES
 
 
@@ -17,7 +17,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("demo", "live"), default="demo")
     parser.add_argument("--map", choices=LAYOUTS, default="Crosswind")
-    parser.add_argument("--difficulty", choices=DIFFICULTIES, default="Standard")
+    parser.add_argument("--difficulty", type=difficulty_name, choices=DIFFICULTIES, default="Normal")
     parser.add_argument("--seeds", nargs="+", type=int, default=[42, 108, 315])
     parser.add_argument("--alpha", choices=PROFILES, default="Basic")
     parser.add_argument("--beta", choices=PROFILES, default="Engineered")

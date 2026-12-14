@@ -6,7 +6,7 @@ from uuid import uuid4
 from agents.nvidia import ModelConfig
 from agents.run import DEMO_POLICIES, AgentRun, Limits
 from game.engine import Mission, Snapshot
-from game.maps import DIFFICULTIES, make_map
+from game.maps import DIFFICULTIES, difficulty_name, make_map
 from prompts.profiles import build_prompt
 
 DEMO = "Deterministic demo"
@@ -19,7 +19,7 @@ DEFAULT_LIMITS = Limits()
 class PairConfig:
     mode: str = DEMO
     layout: str = "Crosswind"
-    difficulty: str = "Standard"
+    difficulty: str = "Normal"
     seed: int = 42
     profiles: tuple[str, str] = ("Basic", "Engineered")
     custom: tuple[str, str] = field(default=("", ""), repr=False)
@@ -28,6 +28,7 @@ class PairConfig:
     opponent: str | None = None
 
     def __post_init__(self):
+        object.__setattr__(self, "difficulty", difficulty_name(self.difficulty))
         if self.mode not in {DEMO, LIVE} or self.difficulty not in DIFFICULTIES:
             raise ValueError("Choose a supported experiment mode and difficulty.")
         if len(self.profiles) != 2 or len(self.custom) != 2:

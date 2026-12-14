@@ -33,10 +33,15 @@ class Difficulty:
 
 
 DIFFICULTIES = {
-    "Survey": Difficulty(44, 52),
-    "Standard": Difficulty(35, 44),
-    "Critical": Difficulty(29, 36),
+    "Easy": Difficulty(44, 52),
+    "Normal": Difficulty(35, 44),
+    "Hard": Difficulty(29, 36),
 }
+
+
+def difficulty_name(name: str) -> str:
+    """Accept names in historical exports and CLI commands without listing duplicates."""
+    return {"Survey": "Easy", "Standard": "Normal", "Critical": "Hard"}.get(name, name)
 
 
 @dataclass(frozen=True)

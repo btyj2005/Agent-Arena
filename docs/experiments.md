@@ -2,7 +2,7 @@
 
 ## Recorded deterministic example
 
-Crosswind, Critical difficulty, seeds 2, 42, 108 and 315. Both policies had a starting energy of 29 and 36 game actions. Source is the CLI and the shared engine.
+Crosswind, Hard difficulty (Critical in the original exports), seeds 2, 42, 108 and 315. Both policies had a starting energy of 29 and 36 game actions. Source is the CLI and the shared engine.
 
 | Seed | Shortest route | Cores | Energy left | Actions | Energy-aware route | Cores | Energy left | Actions |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -19,9 +19,9 @@ A shortest path can take a hazard when multiple routes have the same number of s
 
 These results were collected before the app added an optional structured goal to tool calls. The [original release](https://github.com/btyj2005/Agent-Arena/tree/d3f5f4be4367858caeca2de486e378578213764c) matches the recorded prompt versions.
 
-An initial Basic vs Basic pair on Crosswind, Survey, seed 42 reached 18 tool calls per agent. Alpha logged six invalid actions and Beta logged nine before the provider rate-limited both runs. The initial traces show agents retrying blocked moves from the same coordinates. Those partial traces motivated the [revised strategy](../showcase/revised-strategy.txt), which tells the model to check neighboring tiles and remember blocked routes.
+An initial Basic vs Basic pair on Crosswind, Easy (Survey in the original exports), seed 42 reached 18 tool calls per agent. Alpha logged six invalid actions and Beta logged nine before the provider rate-limited both runs. The initial traces show agents retrying blocked moves from the same coordinates. Those partial traces motivated the [revised strategy](../showcase/revised-strategy.txt), which tells the model to check neighboring tiles and remember blocked routes.
 
-The paced follow-up paired Basic version `5b9aec478ebd` with Custom version `b23a48be69f7`. Both used NVIDIA Nemotron 3.5 Lightning, temperature 0.2, a 512-token response cap, a 15-second provider timeout, and per-agent caps of 64 model requests, 64 tool calls and 240 active seconds. Crosswind Survey starts with 44 energy and 52 actions. The runner waited 3.5 seconds between paired turns in both trials.
+The paced follow-up paired Basic version `5b9aec478ebd` with Custom version `b23a48be69f7`. Both used NVIDIA Nemotron 3.5 Lightning, temperature 0.2, a 512-token response cap, a 15-second provider timeout, and per-agent caps of 64 model requests, 64 tool calls and 240 active seconds. Crosswind on Easy starts with 44 energy and 52 actions. The runner waited 3.5 seconds between paired turns in both trials.
 
 | Seed | Profile | Result | Cores | Energy left | Actions | Invalid calls | Tools | Model requests | Active seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ The revised wording did not reduce blocked movement in this sample. The sample i
 Repeat the conditions with:
 
 ```powershell
-.\.venv\Scripts\python.exe -m evaluation.runner --mode live --map Crosswind --difficulty Survey --seeds 42 108 --alpha Basic --beta Custom --beta-file showcase/revised-strategy.txt --out runs/live-iteration.json
+.\.venv\Scripts\python.exe -m evaluation.runner --mode live --map Crosswind --difficulty Easy --seeds 42 108 --alpha Basic --beta Custom --beta-file showcase/revised-strategy.txt --out runs/live-iteration.json
 ```
 
 ## Reproducible live prompt iteration

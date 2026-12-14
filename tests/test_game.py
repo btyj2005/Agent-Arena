@@ -66,7 +66,7 @@ def test_hazard_collection_and_terminal_conditions():
 
 
 def test_scan_hides_distant_information_and_read_tools_cost_no_actions():
-    mission = Mission(make_map("Crosswind", 2), DIFFICULTIES["Standard"])
+    mission = Mission(make_map("Crosswind", 2), DIFFICULTIES["Normal"])
     observation = mission.execute("scan_environment")
     assert observation["extraction"] == (6, 6)
     assert {"position": (6, 0), "tile": "core"} not in observation["visible_tiles"]
