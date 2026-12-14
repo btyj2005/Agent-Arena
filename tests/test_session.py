@@ -48,3 +48,17 @@ def test_demo_trace_exports_english_route_explanations():
     assert "fewest actions" in alpha["trace"][1]["explanation"]["text"]
     assert "least energy" in beta["trace"][1]["explanation"]["text"]
     assert beta["trace"][1]["explanation"]["source"] == "Demo policy"
+
+
+def test_practice_starts_on_first_turn_and_reduced_motion_survives_navigation():
+    app = AppTest.from_file(APP, default_timeout=15).run()
+    app.toggle(key="motion_toggle").set_value(True).run()
+    next(button for button in app.button if button.label == "Enter Arena").click().run()
+    assert not app.exception
+    assert app.session_state["reduce_motion"]
+    next(button for button in app.button if button.label == "Start match").click().run()
+    assert not app.exception
+    pair = app.session_state["pair"]
+    assert len(pair.frames) == 2
+    assert all(frame.event_count == 1 for frame in pair.frames[1])
+    assert not any(run.model_calls for run in pair.runs)

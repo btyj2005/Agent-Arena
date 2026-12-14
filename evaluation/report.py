@@ -19,7 +19,7 @@ class MissionReport(BaseModel):
 
 
 def _outcomes(experiment):
-    return [{k: row[k] for k in ("agent", "profile", "outcome", "reason", "cores", "energy_remaining")}
+    return [{k: row.get(k) for k in ("agent", "model", "profile", "outcome", "reason", "cores", "energy_remaining")}
             for row in experiment["agents"]]
 
 
@@ -34,7 +34,7 @@ def report_chain(model):
     template = ChatPromptTemplate.from_messages([
         ("system", "Explain measured Agent Arena results in simple English. Ground statements only in the "
                    "provided metrics. Do not infer model reasoning or invent statistics. Mention that a single "
-                   "pair cannot establish a general prompt advantage. Return one JSON object.\n{format}"),
+                   "pair cannot establish a general model or prompt advantage. Return one JSON object.\n{format}"),
         ("human", "Outcomes: {outcomes}\nEfficiency: {efficiency}"),
     ]).partial(format=parser.get_format_instructions())
     return (

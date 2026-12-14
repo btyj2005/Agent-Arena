@@ -1,152 +1,213 @@
-"""Interactive paired missions, single-step execution and playback."""
+"""Set up a match and follow both agents, one observed turn at a time."""
+from dataclasses import replace
+from html import escape
 import json
+from secrets import randbelow
 from time import monotonic
 
 import streamlit as st
 
-from agents.nvidia import KEY_HELP, ModelConfig
+from agents.nvidia import DEFAULT_ENDPOINT, DEFAULT_MODEL, MINIMAX, MISTRAL, MODEL_NAMES, ModelConfig
 from agents.run import DEMO_POLICIES, describe_action, explain_action
-from evaluation.experiment import DEFAULT_LIMITS, DEMO, LIVE, LABELS, Experiment, PairConfig
-from game.engine import Snapshot
+from evaluation.experiment import DEMO, LIVE, LABELS, Experiment, PairConfig
+from game.engine import Mission, Snapshot
 from game.maps import DIFFICULTIES, LAYOUTS, make_map
 from prompts.profiles import PROFILES
-from views.render import LEGEND, agent_avatar, agent_panel, board
+from views.art import agent_avatar
+from views.render import LEGEND, agent_panel, board
 from views.state import api_key, archive
 
+PRACTICE = "Practice"
+DUEL = "Model duel"
+PROMPTS = "Prompt test"
 OUTCOMES = {
-    "running": "In progress", "success": "Mission complete", "game_failure": "Mission failed",
-    "api_failure": "Provider failure", "interrupted": "Stopped", "limit": "Run limit reached",
+    "running": "Playing", "success": "Extracted", "game_failure": "Failed",
+    "api_failure": "API error", "interrupted": "Stopped", "limit": "Limit reached",
 }
 REASONS = {
     "extracted": "All three cores extracted.",
-    "energy_depleted": "The energy reserve reached zero.",
-    "action_budget": "The mission used all available actions.",
-    "tool_budget": "The run reached the tool-call cap.",
-    "model_budget": "The run reached the model-request cap.",
-    "time_budget": "The run reached the active execution deadline.",
+    "energy_depleted": "The battery ran out.",
+    "action_budget": "All available actions were used.",
+    "tool_budget": "Tool call limit reached.",
+    "model_budget": "Model request limit reached.",
+    "time_budget": "Time limit reached.",
     "no_tool_selected": "The model ended two turns without selecting a usable tool.",
-    "demo_route_ended": "The demo policy had no remaining commands.",
-    "authentication_failed": "NVIDIA rejected the key. Check its access in the NVIDIA API Catalog.",
-    "rate_limited": "NVIDIA rate-limited the request. Wait before starting another run.",
-    "request_timeout": "The model did not reply within the request deadline.",
-    "provider_unavailable": "The inference service is temporarily unavailable.",
-    "model_or_endpoint_rejected": "The provider rejected the model, request, or endpoint configuration.",
-    "provider_error": "The model or inference service could not complete a turn.",
-    "stopped_by_visitor": "The experiment was stopped.",
+    "demo_route_ended": "The demo route ended.",
+    "authentication_failed": "Check your NVIDIA key and model access.",
+    "rate_limited": "NVIDIA rate limit reached. Try again later.",
+    "request_timeout": "The model took too long to reply.",
+    "provider_unavailable": "The model is temporarily unavailable.",
+    "model_or_endpoint_rejected": "NVIDIA rejected this model or request. Try another model.",
+    "provider_error": "The model service could not complete the turn.",
+    "stopped_by_visitor": "Stopped by the player.",
 }
 
 
+def _identity(config: PairConfig, team: int) -> str:
+    if config.mode == DEMO:
+        return f"{DEMO_POLICIES[team]} · Simulated"
+    name = config.model_for(team).display_name
+    return name if config.opponent else f"{name} · {config.profiles[team]} prompt"
+
+
+def _shuffle() -> None:
+    current = int(st.session_state.arena_seed)
+    layout = st.session_state.arena_map
+    old_map = make_map(layout, current)
+    # A seed picks one of eight rotations/reflections. Always change the preview.
+    start = randbelow(999_999)
+    for offset in range(100):
+        candidate = (start + offset) % 1_000_000
+        if make_map(layout, candidate).rows != old_map.rows:
+            st.session_state.arena_seed = candidate
+            break
+
+
 def _setup() -> None:
-    config = st.session_state.defaults
-    modes = (DEMO, LIVE)
-    mode = st.radio("Execution mode", modes, index=modes.index(st.session_state.get("run_mode", DEMO)),
-                    horizontal=True, key="arena_mode")
-    st.session_state.run_mode = mode
-    live = mode == LIVE
-    if live:
-        st.caption("NVIDIA selects each action. Add your key in the sidebar before starting.")
-    else:
-        st.caption("No API key required. Two Python route policies illustrate tool use and energy trade-offs.")
-
-    with st.form("setup", border=True):
-        left, middle, right = st.columns(3)
-        layout = left.selectbox("Map", tuple(LAYOUTS), index=tuple(LAYOUTS).index(config["layout"]))
-        difficulty = middle.selectbox("Difficulty", tuple(DIFFICULTIES), index=tuple(DIFFICULTIES).index(config["difficulty"]))
-        seed = right.number_input("Map seed", min_value=0, max_value=999_999, value=config["seed"], step=1)
-        profiles = (config["alpha"], config["beta"])
-        if live:
-            a, b = st.columns(2)
-            profiles = (
-                a.selectbox("Alpha prompt", tuple(PROFILES), index=tuple(PROFILES).index(profiles[0])),
-                b.selectbox("Beta prompt", tuple(PROFILES), index=tuple(PROFILES).index(profiles[1])),
+    session = st.session_state
+    defaults = session.defaults
+    model = ModelConfig.from_env()
+    modes = [PRACTICE, DUEL, PROMPTS] if model.endpoint.rstrip("/") == DEFAULT_ENDPOINT else [PRACTICE, PROMPTS]
+    initial = session.get("next_game", PRACTICE)
+    with st.container(key="arena-layout"):
+        preview, options = st.columns([2.08, 1], gap="medium")
+        with options, st.container(key="match-setup"):
+            st.subheader("Match setup")
+            mode = st.segmented_control("Game mode", modes, default=initial if initial in modes else PRACTICE,
+                                        required=True, width="stretch", label_visibility="collapsed")
+            profiles = (defaults["alpha"], defaults["beta"])
+            opponent = None
+            if mode == PRACTICE:
+                st.caption("Two simulated robots. Play without an API key.")
+            elif mode == DUEL:
+                st.caption("One prompt, two live models. Both use your NVIDIA key.")
+                challengers = [name for name in (MINIMAX, MISTRAL, DEFAULT_MODEL) if name != model.model]
+                opponent = st.selectbox("Beta model", challengers, format_func=MODEL_NAMES.get)
+                profiles = ("Engineered", "Engineered")
+                model = replace(model, timeout=30)
+            else:
+                st.caption("One live model. Try different instructions for each robot.")
+                a, b = st.columns(2)
+                profiles = tuple(
+                    col.selectbox(f"{name} prompt", tuple(PROFILES), index=tuple(PROFILES).index(profiles[i]))
+                    for i, (name, col) in enumerate(zip(LABELS, (a, b)))
+                )
+            layout = st.selectbox("Map", tuple(LAYOUTS), index=tuple(LAYOUTS).index(defaults["layout"]),
+                                  key="arena_map")
+            difficulty = st.selectbox("Difficulty", tuple(DIFFICULTIES),
+                                      index=tuple(DIFFICULTIES).index(defaults["difficulty"]))
+            with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
+                seed = st.number_input("Map seed", min_value=0, max_value=999_999, value=defaults["seed"],
+                                       step=1, key="arena_seed", help="Repeat this number to replay the same layout.")
+                st.button("Shuffle", icon=":material/shuffle:", on_click=_shuffle)
+            live = mode != PRACTICE
+            if live and not api_key():
+                st.caption("Open Settings in the top bar to connect NVIDIA Build.")
+            start = st.button("Start match", type="primary", icon=":material/play_arrow:", width="stretch")
+            config = PairConfig(
+                mode=LIVE if live else DEMO, layout=layout, difficulty=difficulty, seed=int(seed),
+                profiles=profiles, custom=(session.custom_alpha, session.custom_beta) if live else ("", ""),
+                model=model, opponent=opponent,
             )
-        submitted = st.form_submit_button("Start", type="primary", icon=":material/play_arrow:")
+            if start:
+                _start(config, mode)
+        with preview:
+            arena = make_map(layout, int(seed))
+            limits = DIFFICULTIES[difficulty]
+            state = Snapshot(arena.start, limits.energy, 0, ())
+            with st.container(key="arena-boards"):
+                for team, column in enumerate(st.columns(2)):
+                    with column:
+                        agent_panel(
+                            LABELS[team], team, _identity(config, team), "Ready", state, limits,
+                            board(arena, state, team, [], animate=False, trail=False, vision=False),
+                        )
+            st.html(LEGEND)
 
-    if not submitted:
-        preview = make_map(layout, int(seed))
-        state = Snapshot(preview.start, DIFFICULTIES[difficulty].energy, 0, ())
-        st.caption("Starting conditions · Both agents begin on independent copies of this map.")
-        with st.container(key="arena-boards"):
-            for index, column in enumerate(st.columns(2)):
-                with column:
-                    strategy = profiles[index] if live else DEMO_POLICIES[index]
-                    agent_panel(LABELS[index], index, strategy, "Ready", state, DIFFICULTIES[difficulty],
-                                board(preview, state, index))
-        st.html(LEGEND)
+
+def _start(config: PairConfig, mode: str) -> None:
+    key = api_key() if config.mode == LIVE else ""
+    if config.mode == LIVE and not key:
+        st.warning("Add your NVIDIA key above, or choose Practice to play without one.")
         return
-
+    if any(p == "Custom" and not c.strip() for p, c in zip(config.profiles, config.custom)) and config.mode == LIVE:
+        st.warning("Write your custom instructions in Prompt Lab first.")
+        return
     try:
-        model = ModelConfig.from_env() if live else ModelConfig()
-        key = api_key() if live else ""
-        if live and not key:
-            st.warning(KEY_HELP + " Use Live inference settings in the sidebar.")
-            return
-        pair = Experiment(PairConfig(
-            mode, layout, difficulty, int(seed), profiles,
-            (st.session_state.custom_alpha, st.session_state.custom_beta) if live else ("", ""),
-            model, DEFAULT_LIMITS,
-        ), key)
-    except ValueError as error:
-        st.error(error.args[0] if type(error) is ValueError and error.args else "Check the run configuration.")
-        return
+        pair = Experiment(config, key)
     except Exception:
-        st.error("The model could not be initialized. Check your NVIDIA settings.")
+        st.error("The model could not connect. Check the selected model and API key, then try again.")
         return
-    st.session_state.defaults = {
-        "layout": layout, "difficulty": difficulty, "seed": int(seed), "alpha": profiles[0], "beta": profiles[1],
+    session = st.session_state
+    defaults = session.defaults
+    session.defaults = {
+        "layout": config.layout, "difficulty": config.difficulty, "seed": config.seed,
+        "alpha": defaults["alpha"] if config.opponent else config.profiles[0],
+        "beta": defaults["beta"] if config.opponent else config.profiles[1],
     }
-    st.session_state.pair = pair
+    session.pair = pair
+    session.next_game = mode
+    session.opening_turn = True
+    session.replay = session.automatic = False
     st.rerun()
 
 
-def _agent_card(pair: Experiment, index: int, frame_index: int, *, animate: bool) -> None:
-    run = pair.runs[index]
-    mission = run.mission
-    frame = pair.frames[frame_index][index]
+def _agent_card(pair: Experiment, team: int, index: int, trail: bool, vision: bool, animate: bool) -> None:
+    mission = pair.runs[team].mission
+    frame = pair.frames[index][team]
+    events = mission.events[:frame.event_count]
     state = frame.state
-    acted = frame_index > 0 and frame.event_count > pair.frames[frame_index - 1][index].event_count
-    previous = mission.events[frame.event_count - 1].before.position if acted else None
+    acted = index > 0 and frame.event_count > pair.frames[index - 1][team].event_count
     agent_panel(
-        LABELS[index], index, run.policy or f"{run.prompt.profile} prompt",
-        "Ready" if frame_index == 0 else OUTCOMES[state.status], state, mission.difficulty,
-        board(pair.map, state, index, previous, animate=animate),
+        LABELS[team], team, _identity(pair.config, team),
+        "Ready" if index == 0 else OUTCOMES[state.status], state, mission.difficulty,
+        board(pair.map, state, team, events, animate=acted and animate and not st.session_state.reduce_motion,
+              trail=trail, vision=vision),
     )
     if state.reason:
         st.caption(REASONS[state.reason])
 
 
 def _mission_chat(pair: Experiment, frame_index: int) -> None:
-    st.subheader("Mission chat")
-    with st.container(height=460, border=True, autoscroll=True, key="mission-chat"):
-        if not any(frame.event_count for frame in pair.frames[frame_index]):
-            st.caption("Advance a turn to hear from Alpha and Beta.")
-        for turn in range(1, frame_index + 1):
-            earlier, current = pair.frames[turn - 1:turn + 1]
-            for index in ((0, 1) if turn % 2 else (1, 0)):
-                run = pair.runs[index]
-                for event in run.mission.events[earlier[index].event_count:current[index].event_count]:
-                    explanation = explain_action(event, run.policy)
-                    with st.chat_message(LABELS[index], avatar=agent_avatar(index)):
-                        st.markdown(f"**{LABELS[index]}** · Turn {turn}")
-                        st.write(describe_action(event))
-                        if explanation.source != "Game feedback":
-                            label = "What this does" if explanation.source == "Tool purpose" else "Why"
-                            st.caption(f"{label} · {explanation.text}")
+    with st.container(key="chat-panel"):
+        st.subheader("Mission chat")
+        with st.container(height=430, border=False, autoscroll=True, key="mission-chat"):
+            if not any(frame.event_count for frame in pair.frames[frame_index]):
+                st.caption("Messages appear as each robot acts.")
+            for turn in range(1, frame_index + 1):
+                earlier, current = pair.frames[turn - 1:turn + 1]
+                for team in ((0, 1) if turn % 2 else (1, 0)):
+                    run = pair.runs[team]
+                    name = LABELS[team]
+                    speaker = name
+                    if pair.config.mode == LIVE:
+                        speaker += " · " + pair.config.model_for(team).display_name
+                    events = run.mission.events[earlier[team].event_count:current[team].event_count]
+                    for event in events:
+                        explanation = explain_action(event, run.policy)
+                        with st.chat_message(name, avatar=agent_avatar(team)):
+                            st.html(f'<div class="speaker team-{team}"><b>{escape(speaker)}</b><span>Turn {turn}</span></div>')
+                            st.write(describe_action(event))
+                            if explanation.source == "Agent’s stated goal":
+                                st.caption(f"Goal · {explanation.text}")
+                            elif run.policy and event.tool == "move" and event.result["ok"]:
+                                st.caption(("I’m taking the shortest route.", "I’m taking the route that saves energy.")[team])
+                            elif explanation.source == "Tool purpose" and event.tool != "scan_environment":
+                                st.caption(f"Purpose · {explanation.text}")
 
 
-def _technical_details(pair: Experiment, index: int, frame_index: int) -> None:
-    run = pair.runs[index]
-    mission = run.mission
-    recent = mission.events[:pair.frames[frame_index][index].event_count]
+def _technical_details(pair: Experiment, team: int, index: int) -> None:
+    run = pair.runs[team]
+    recent = run.mission.events[:pair.frames[index][team].event_count]
     if pair.config.mode == LIVE:
-        with st.popover("Inspect applied prompt"):
+        st.caption(f"{pair.config.model_for(team).model} · {run.prompt.profile} prompt · {run.prompt.version}")
+        with st.popover("Inspect applied prompt", key=f"applied_prompt_{team}"):
             st.code(run.prompt.system, language=None, wrap_lines=True)
-            for message in run.prompt.examples:
-                st.text(f"{message.type}: {message.content}")
-            st.code(run.prompt.messages(mission_for_initial_scan(pair, index))[-1].content,
-                    language=None, wrap_lines=True)
+            initial = Mission(pair.map, run.mission.difficulty).scan()
+            for message in run.prompt.messages(initial):
+                st.text(f"{message.type} · {message.content}")
     if not recent:
-        st.caption("Tool calls appear here after the first turn.")
+        st.caption("No tool calls at this turn.")
         return
     st.dataframe([
         {"UTC": event.timestamp, "Tool": event.tool, "Arguments": json.dumps(event.arguments),
@@ -157,96 +218,130 @@ def _technical_details(pair: Experiment, index: int, frame_index: int) -> None:
     ], hide_index=True, width="stretch")
     selected = st.selectbox("Inspect a tool result", range(len(recent) - 1, -1, -1),
                             format_func=lambda item: f"#{item + 1} · {recent[item].tool}",
-                            key=f"trace_{pair.id}_{index}")
+                            key=f"trace_{pair.id}_{team}")
     st.json(recent[selected].result, expanded=False)
 
 
-def mission_for_initial_scan(pair: Experiment, index: int) -> dict:
-    # A fresh mission has the same initial observations, even during replay.
-    from game.engine import Mission
-    return Mission(pair.map, pair.runs[index].mission.difficulty).scan()
+def _finish(pair: Experiment, *, reset: bool = False) -> None:
+    pair.stop()
+    archive(pair)
+    st.session_state.automatic = False
+    if reset:
+        st.session_state.pair = None
+    st.rerun()
 
 
-def _controls(pair: Experiment) -> bool:
+def _controls(pair: Experiment, results_page) -> bool:
     session = st.session_state
-    if session.replay:
-        if st.button("Exit replay", icon=":material/close:"):
-            session.replay = False
-            st.rerun()
-        return False
-    with st.container(horizontal=True):
-        action = st.button("Next Step", type="primary", disabled=pair.finished or session.automatic)
+    with st.container(horizontal=True, key="match-controls", vertical_alignment="center"):
+        if session.replay:
+            if st.button("Exit replay", icon=":material/close:"):
+                session.replay = False
+                st.rerun()
+            return False
+        if pair.finished:
+            if st.button("New match", type="primary", icon=":material/add:"):
+                _finish(pair, reset=True)
+            if st.button("Replay", icon=":material/replay:"):
+                session.replay = True
+                st.rerun()
+            if st.button("See results", icon=":material/bar_chart:"):
+                session.results_mode = pair.config.mode
+                st.switch_page(results_page)
+            return False
         if session.automatic:
-            if st.button("Pause", icon=":material/pause:"):
+            if st.button("Pause", type="primary", icon=":material/pause:"):
                 session.automatic = False
                 st.rerun()
-        elif st.button("Run Automatically", disabled=pair.finished, icon=":material/fast_forward:"):
+        elif st.button("Auto play", type="primary", icon=":material/play_arrow:"):
             session.automatic = True
             session.due = monotonic()
             st.rerun()
-        if st.button("Stop", disabled=pair.finished):
-            pair.stop()
-            archive(pair)
-            session.automatic = False
-            st.rerun()
-        if st.button("Reset"):
-            if len(pair.frames) > 1 and not pair.finished:
-                pair.stop()
-                archive(pair)
-            session.pair = None
-            session.automatic = False
-            st.rerun()
-        if st.button("Replay", disabled=not pair.finished):
-            session.replay = True
-            st.rerun()
-    return action
+        action = st.button("Next turn", disabled=session.automatic, icon=":material/skip_next:")
+        if st.button("Stop", icon=":material/stop:"):
+            _finish(pair)
+        if st.button("Reset", icon=":material/restart_alt:"):
+            _finish(pair, reset=True)
+        if pair.config.mode == DEMO:
+            st.segmented_control("Playback speed", ("0.5×", "1×", "2×"), required=True,
+                                 default="1×", key="game_speed", label_visibility="collapsed")
+        return action
 
 
-def arena_page() -> None:
-    st.title("Agent Arena")
-    st.caption("Recover three energy cores and reach extraction before running out of energy or actions.")
+def comparison(pair: Experiment, index: int) -> str:
+    alpha, beta = (frame.state for frame in pair.frames[index])
+    if any(state.status in {"api_failure", "interrupted"} for state in (alpha, beta)):
+        return "Match incomplete"
+    if alpha.status == beta.status == "success":
+        if alpha.energy == beta.energy:
+            return "Both escaped with equal energy"
+        name = "Alpha" if alpha.energy > beta.energy else "Beta"
+        return f"Both escaped · {name} saved {abs(alpha.energy - beta.energy)} more energy"
+    if "success" in (alpha.status, beta.status):
+        return ("Alpha" if alpha.status == "success" else "Beta") + " escaped with all three cores"
+    if "running" not in (alpha.status, beta.status):
+        return "Neither agent reached extraction"
+    gap = len(alpha.collected) - len(beta.collected)
+    if gap:
+        name = "Alpha" if gap > 0 else "Beta"
+        return f"{name} leads by {abs(gap)} {'core' if abs(gap) == 1 else 'cores'}"
+    return "Equal cores · Race to the exit" if len(alpha.collected) == 3 else "Level on cores"
+
+
+def arena_page(results_page) -> None:
+    st.title("Core recovery")
     pair = st.session_state.pair
     if pair is None:
+        st.write("Collect three gold cores and reach the green exit before energy or actions run out.")
         _setup()
         return
+    session = st.session_state
     config = pair.config
-    st.markdown(f"**{config.mode}** · {config.layout} · {config.difficulty} · Seed {config.seed}")
-    if config.mode == LIVE:
-        st.caption(f"NVIDIA model · {config.model.model}")
+    interval = 3.5 if config.mode == LIVE else 0.4
+    mode = PRACTICE if config.mode == DEMO else DUEL if config.opponent else PROMPTS
+    st.caption(f"{mode} · {config.layout} · {config.difficulty} · Seed {config.seed}  /  Collect 3 cores and reach the exit.")
 
-    @st.fragment(run_every=0.55 if st.session_state.automatic else None)
+    @st.fragment(run_every=interval if session.automatic else None)
     def controls_and_board():
-        step = _controls(pair)
-        now = monotonic()
-        if not pair.finished and (step or (st.session_state.automatic and now >= st.session_state.due)):
-            with st.spinner("Agents are taking their turns…" if config.mode == LIVE else "Advancing the demo…"):
+        step = _controls(pair, results_page)
+        opening = session.pop("opening_turn", False)
+        due = session.automatic and monotonic() >= session.due
+        advance = not pair.finished and (opening or step or due)
+        if advance:
+            if config.mode == LIVE:
+                with st.spinner("Waiting for the live agents to choose their actions…"):
+                    pair.step()
+            else:
                 pair.step()
-            st.session_state.due = monotonic() + (3.5 if config.mode == LIVE else 0.40)
+            delay = 3.5 if config.mode == LIVE else {"0.5×": 1.48, "1×": .71, "2×": .32}[session.game_speed]
+            session.due = monotonic() + delay
             if pair.finished:
                 archive(pair)
-                if st.session_state.automatic:
-                    st.session_state.automatic = False
+                session.automatic = False
                 st.rerun()
         index = len(pair.frames) - 1
-        if st.session_state.replay:
+        if session.replay:
             index = st.slider("Replay turn", 0, index, 0, key=f"replay_{pair.id}")
-            st.caption("Playback uses recorded state. No tools or model requests run.")
-        else:
-            st.caption(f"Turn {index}")
+            st.caption("Review this session’s turns without calling the models.")
+        with st.container(horizontal=True, vertical_alignment="center", key="arena-tools"):
+            st.markdown(f"**Turn {index}** · {comparison(pair, index)}")
+            trail = st.toggle("Show trails", value=True)
+            vision = st.toggle("Agent view", help="Show just the tiles each robot can see on this turn.")
         with st.container(key="arena-layout"):
-            comparison, chat = st.columns([2.1, 1], gap="medium")
-            with comparison:
-                st.subheader("Agent comparison")
+            comparison_panel, chat = st.columns([2.08, 1], gap="medium")
+            with comparison_panel:
                 with st.container(key="arena-boards"):
-                    for team, column in enumerate(st.columns(2, gap="small")):
+                    for team, column in enumerate(st.columns(2)):
                         with column:
-                            _agent_card(pair, team, index, animate=not st.session_state.replay)
+                            _agent_card(pair, team, index, trail, vision, advance or pair.finished and not session.replay)
                 st.html(LEGEND)
             with chat:
                 _mission_chat(pair, index)
-        with st.expander("Technical details"):
-            for team, tab in enumerate(st.tabs(LABELS)):
-                with tab:
-                    _technical_details(pair, team, index)
+        technical = st.expander("Technical details", on_change="rerun")
+        if technical.open:
+            with technical:
+                for team, tab in enumerate(st.tabs(LABELS)):
+                    with tab:
+                        _technical_details(pair, team, index)
 
     controls_and_board()

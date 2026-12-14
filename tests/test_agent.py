@@ -7,7 +7,7 @@ from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, ToolMessage
 import pytest
 
-from agents.nvidia import ModelConfig, create_model, error_code
+from agents.nvidia import DEFAULT_MODEL, MINIMAX, ModelConfig, create_model, error_code
 from agents.run import AgentRun, Limits
 from agents.tools import MoveArguments, mission_tools
 from evaluation.experiment import DEFAULT_LIMITS, DEMO, LIVE, Experiment, PairConfig
@@ -67,6 +67,32 @@ def test_mock_agent_uses_actual_tool_results_and_only_one_action_per_turn():
     assert "visible_tiles" in fake.seen[-1][-1].content
     assert "move" in fake.bound
     datetime.fromisoformat(run.mission.events[-1].timestamp)
+
+
+def test_duel_uses_a_shared_prompt_but_separate_models_and_current_turns():
+    models = tuple(MockToolModel(messages=iter([calls((tool, {}))]))
+                   for tool in ("check_status", "scan_environment"))
+    config = PairConfig(mode=LIVE, opponent=MINIMAX, profiles=("Engineered", "Engineered"))
+    pair = Experiment(config, mock_models=models)
+    assert not any(model.seen for model in models)
+    assert pair.runs[0].prompt.system == pair.runs[1].prompt.system
+    pair.step()
+    pair.stop()
+    result = pair.result(traces=True)
+    assert [row["trace"][0]["tool"] for row in result["agents"]] == ["check_status", "scan_environment"]
+    assert result["comparison"] == "Models"
+    rows = comparison_rows([result], LIVE)
+    assert [row["model"] for row in rows] == [DEFAULT_MODEL, MINIMAX]
+    assert all(row["model_calls"] == 1 and row["max_model_calls"] == DEFAULT_LIMITS.model_calls for row in rows)
+
+
+def test_duel_rejects_identical_models_or_unequal_instructions():
+    with pytest.raises(ValueError, match="different models"):
+        PairConfig(mode=LIVE, opponent=DEFAULT_MODEL)
+    with pytest.raises(ValueError, match="same prompt"):
+        PairConfig(mode=LIVE, opponent=MINIMAX)
+    with pytest.raises(ValueError, match="same prompt"):
+        PairConfig(mode=LIVE, opponent=MINIMAX, profiles=("Custom", "Custom"), custom=("east", "west"))
 
 
 def test_known_invalid_and_unauthorized_tools_are_recorded_without_mutation():

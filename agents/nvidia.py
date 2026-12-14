@@ -8,6 +8,13 @@ from dotenv import load_dotenv
 
 DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
 DEFAULT_ENDPOINT = "https://integrate.api.nvidia.com/v1"
+MISTRAL = "mistralai/mistral-large-4-1t-a52b"
+MINIMAX = "minimaxai/minimax-m3.1-flash"
+MODEL_NAMES = {
+    DEFAULT_MODEL: "NVIDIA Nemotron 3.5 Lightning",
+    MISTRAL: "Mistral Large 4",
+    MINIMAX: "MiniMax M3.1 Flash",
+}
 RETRYABLE = {"rate_limited", "request_timeout", "provider_unavailable"}
 KEY_HELP = "Enter your NVIDIA API key to run live inference."
 
@@ -32,6 +39,10 @@ class ModelConfig:
             raise ValueError("Enter a valid NVIDIA model ID.")
         if not 0 <= self.temperature <= 1 or not 64 <= self.max_tokens <= 2048 or not 1 <= self.timeout <= 30:
             raise ValueError("Model settings are outside supported limits.")
+
+    @property
+    def display_name(self) -> str:
+        return MODEL_NAMES.get(self.model, self.model)
 
     @classmethod
     def from_env(cls):

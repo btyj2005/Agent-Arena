@@ -34,9 +34,15 @@ def initialize() -> None:
         "defaults": DEFAULTS.copy(), "history": [], "pair": None,
         "automatic": False, "due": 0.0, "replay": False,
         "custom_alpha": "", "custom_beta": "",
+        "reduce_motion": False, "visitor_nim_key": "",
     }.items():
         if name not in st.session_state:
             st.session_state[name] = value
+
+
+def save_setting(name: str, widget_key: str) -> None:
+    # Widget values can be discarded on st.switch_page. Keep a session-only copy.
+    st.session_state[name] = st.session_state[widget_key]
 
 
 def archive(pair: Experiment) -> None:

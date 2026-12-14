@@ -17,11 +17,13 @@ I built this project to apply lessons from NVIDIA’s *Building LLM Applications
 
 ## Quick start
 
-1. Open the [public Streamlit application](https://btyj-agent-arena.streamlit.app/) and select **Start Experiment**.
-2. Choose **Deterministic demo**, select a map, difficulty and seed, and select **Start**. This mode needs no API key.
-3. Use **Next Step** or **Run Automatically**. In **Mission chat**, Alpha and Beta describe what happened and why they chose the action. Compare their maps, cores, energy and actions side by side. Open **Technical details** to inspect tool arguments, results and state changes.
-4. After the pair stops, use **Replay** to revisit previous states. Open **Evaluation Dashboard** for charts, recorded outcomes and CSV or JSON exports.
-5. To compare prompts, choose profiles in the **Prompt Engineering Lab** and apply them. Switch to **NVIDIA live** and enter your own key in **Live inference settings**.
+1. Open the [public Streamlit application](https://btyj-agent-arena.streamlit.app/) and select **Enter Arena**.
+2. Choose **Practice** to play without a key. Pick a map and difficulty, then select **Start match** for the first turn. **Shuffle** changes the map orientation.
+3. Use **Next turn** or **Auto play**. Follow purple Alpha and teal Beta in **Mission chat**. Tap or hover over tiles for details. **Agent view** limits the map to each robot’s current observation. Open **Technical details** to inspect tool arguments and results.
+4. After the match, use **Replay** to revisit turns from this session. Open **Results** for charts and CSV or JSON exports. Practice matches appear under **Deterministic demo**.
+5. To play live, enter your NVIDIA Build key under **Settings**. Select **Model duel** to compare two models, or apply profiles in **Prompt Lab** and use **Prompt test**. Live decisions begin when you start a match. Both live modes appear under **NVIDIA live** in Results.
+
+Use **Settings → Reduce motion** to turn off movement effects across the app. Device preferences for reduced motion also apply.
 
 ![Agent comparison and Mission chat](showcase/screenshots/08-action-explanations.png)
 
@@ -31,8 +33,11 @@ A language model can request an action through a tool. An application executes t
 
 | Mode | Decision source | What it demonstrates |
 | --- | --- | --- |
-| Deterministic demo | Shortest-route and energy-aware Python policies | Tool use, trade-offs, replay, and evaluation without a key |
-| NVIDIA live | A tool-capable model served through NVIDIA NIM | Autonomous tool choices and a controlled comparison of prompt profiles |
+| Practice | Shortest-route and energy-aware Python policies | How route choices affect energy and actions |
+| Model duel | NVIDIA Nemotron 3.5 Lightning vs MiniMax M3.1 Flash by default, with Mistral Large 4 as an alternate opponent | Different models get the same Engineered prompt, map, tools and limits |
+| Prompt test | One model served through NVIDIA NIM | Two sets of instructions guide the same model |
+
+Model duel is available on the default NVIDIA Build endpoint. Each live robot makes its own requests. Availability and response times vary by model. A failed request is labelled on the board and in Results. The app never switches to a simulated player during a live match.
 
 ## Mission and architecture
 
@@ -94,7 +99,7 @@ On macOS or Linux, create the environment with `python3.12 -m venv .venv` and us
 
 ### NVIDIA API configuration
 
-The sidebar accepts a visitor's own API key for their current session. For CLI trials, copy [.env.example](.env.example) to `.env` and set `NVIDIA_API_KEY`. If running the UI privately, set `ARENA_ALLOW_SERVER_KEY=1` to let that local app use a key from the environment or local Streamlit secrets. Leave this setting unset on public deployments. Model and trusted endpoint are operator settings through `ARENA_NVIDIA_MODEL` and `ARENA_NVIDIA_BASE_URL`. The default is the documented tool-capable [Nemotron 3.5 Lightning](https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b).
+**Settings** accepts a visitor's own API key for their current session. For CLI trials, copy [.env.example](.env.example) to `.env` and set `NVIDIA_API_KEY`. If running the UI privately, set `ARENA_ALLOW_SERVER_KEY=1` to let that local app use a key from the environment or local Streamlit secrets. Leave this setting unset on public deployments. Model and trusted endpoint are operator settings through `ARENA_NVIDIA_MODEL` and `ARENA_NVIDIA_BASE_URL`. The default is the documented tool-capable [Nemotron 3.5 Lightning](https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b).
 
 ### Reproduce an experiment
 

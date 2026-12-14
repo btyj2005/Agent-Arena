@@ -1,5 +1,5 @@
 """Pair configuration, execution, and objective measurements."""
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -25,15 +25,28 @@ class PairConfig:
     custom: tuple[str, str] = field(default=("", ""), repr=False)
     model: ModelConfig = ModelConfig()
     limits: Limits = DEFAULT_LIMITS
+    opponent: str | None = None
 
     def __post_init__(self):
         if self.mode not in {DEMO, LIVE} or self.difficulty not in DIFFICULTIES:
             raise ValueError("Choose a supported experiment mode and difficulty.")
         if len(self.profiles) != 2 or len(self.custom) != 2:
             raise ValueError("An experiment requires two prompt selections.")
+        if self.opponent is not None:
+            if self.mode != LIVE or self.opponent == self.model.model:
+                raise ValueError("Choose two different models for a live matchup.")
+            if self.profiles[0] != self.profiles[1] or (
+                self.profiles[0] == "Custom" and self.custom[0].strip() != self.custom[1].strip()
+            ):
+                raise ValueError("A model matchup needs the same prompt for both players.")
         if not (1 <= self.limits.model_calls <= 64 and 1 <= self.limits.tool_calls <= 64
                 and 1 <= self.limits.seconds <= 240):
             raise ValueError("Run limits are outside the supported range.")
+
+    def model_for(self, index: int) -> ModelConfig:
+        if index == 1 and self.opponent:
+            return replace(self.model, model=self.opponent)
+        return self.model
 
 
 @dataclass(frozen=True)
@@ -62,7 +75,7 @@ class Experiment:
             self.runs.append(AgentRun(
                 Mission(self.map, DIFFICULTIES[config.difficulty]), prompt, config.limits,
                 policy=None if live else DEMO_POLICIES[index],
-                config=config.model, api_key=api_key, model=mock_models[index] if mock_models else None,
+                config=config.model_for(index), api_key=api_key, model=mock_models[index] if mock_models else None,
             ))
         self.frames = [self._frames()]
 
@@ -99,11 +112,12 @@ class Experiment:
     def result(self, *, traces: bool = False) -> dict:
         config = self.config
         rows = []
-        for label, run in zip(LABELS, self.runs):
+        for index, (label, run) in enumerate(zip(LABELS, self.runs)):
             mission = run.mission
             state = mission.state
             rows.append({
                 "agent": label,
+                "model": config.model_for(index).model if config.mode == LIVE else None,
                 "profile": run.prompt.profile if config.mode == LIVE else None,
                 "prompt_version": run.prompt.version if config.mode == LIVE else None,
                 "policy": run.policy,
@@ -124,6 +138,7 @@ class Experiment:
             })
         return {
             "id": self.id, "mode": config.mode, "started_utc": self.started,
+            "comparison": "Models" if config.opponent else ("Prompts" if config.mode == LIVE else "Routes"),
             "layout": config.layout, "difficulty": config.difficulty, "seed": config.seed,
             "model": asdict(config.model) if config.mode == LIVE else None,
             "limits": asdict(config.limits), "agents": rows,

@@ -13,6 +13,7 @@
 
 ## Try it yourself
 
+- **Compare two models.** In Model duel, both players use the same Engineered prompt. Use Next turn to spot the first different action. Check each robot’s visible tiles, energy cost and goal in Mission chat. A single match illustrates a decision, and repeated trials help measure a pattern.
 - **Modify a prompt.** In the lab, add “When the current tile has an uncollected core, collect it before moving.” Compare it with Basic on the same live seed. Verify that observed behavior supports any conclusion.
 - **Add a read-only tool locally.** Write a small tool that returns remaining energy and actions from `mission.status()`. Register it in the tool list, update the rule text and test it. Its result should come from the engine.
 - **Run an experiment.** Run the demo CLI for two seeds on Critical difficulty. In the CSV, check that both rows in each pair share a map and seed. Use the trace to explain the first energy difference.

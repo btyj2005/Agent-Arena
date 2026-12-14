@@ -1,9 +1,11 @@
 """Beginner-friendly overview, implementation guide, and applications."""
+from html import escape
+
 import streamlit as st
 
-from game.engine import Mission
-from game.maps import DIFFICULTIES, make_map
-from views.render import board, card
+from agents.nvidia import DEFAULT_ENDPOINT, DEFAULT_MODEL, MINIMAX, MODEL_NAMES, ModelConfig
+from views.art import agent_avatar, motion_image, scene
+from views.render import card
 from views.state import publish_link
 
 LESSONS = [
@@ -25,56 +27,61 @@ APPLICATIONS = [
 ]
 
 
-def overview_page(arena_page) -> None:
-    arena = make_map("Crosswind", 2)
-    mission = Mission(arena, DIFFICULTIES["Standard"])
-    graphic = board(arena, mission.state, 0, hero=True)
-    st.html(
-        '<section class="arena-hero"><div>'
-        '<div class="subtitle">Interactive Agentic AI Playground</div>'
-        '<h1>Agent Arena</h1>'
-        '<p>Watch two agents recover energy cores on the same map. See what they observe, '
-        'which tools they call, and where their decisions take them.</p></div>'
-        f'<div>{graphic}</div></section>'
-    )
-    left, right = st.columns([1, 4], gap="medium")
-    with left:
-        if st.button("Start Experiment", type="primary", icon=":material/arrow_forward:"):
-            st.switch_page(arena_page)
-    repository = publish_link("ARENA_REPOSITORY_URL")
-    if repository:
-        right.link_button("Explore the GitHub repository ↗", repository)
-    st.header("From prompts to actions")
-    st.write(
-        "An agent uses a model to choose actions, reads the results and decides what to do next. "
-        "Agent Arena makes that loop visible. It was built as an independent educational project by a Republic "
-        "Polytechnic Applied AI & Analytics student applying lessons from NVIDIA’s "
-        "Building LLM Applications With Prompt Engineering course."
-    )
-    items = (
-        ("Watch a mission", "Run a key-free demo and inspect where each route policy spends its energy."),
-        ("Change the instructions", "Use the lab to change one prompt while keeping the map, model and tools fixed."),
-        ("Measure what happened", "Compare success, energy, invalid actions and tool use, then export the traces."),
-    )
-    for column, item in zip(st.columns(3), items):
-        with column:
-            card(*item)
-    st.header("Why it matters")
-    st.write("The same observe, act and check pattern appears in inventory retrieval, logistics, support workflows "
-             "and other tasks where an agent acts through constrained tools.")
+def overview_page(arena_page, how_page_link) -> None:
+    with st.container(key="arena-hero"):
+        left, right = st.columns([1, 1.07], vertical_alignment="center")
+        with left:
+            st.html(
+                '<div class="intro"><p>Interactive Agentic AI Playground</p>'
+                '<h1>Agent <em>Arena</em></h1>'
+                '<p>Two robots. Three energy cores. Which AI can find its way out before the battery runs dry?</p></div>'
+            )
+            with st.container(horizontal=True, vertical_alignment="center"):
+                if st.button("Enter Arena", type="primary", icon=":material/play_arrow:"):
+                    st.switch_page(arena_page)
+                st.page_link(how_page_link, label="How it works", icon=":material/arrow_forward:", icon_position="right")
+        with right:
+            animated = not st.session_state.reduce_motion
+            st.html(motion_image(scene(animated), scene(False) if animated else None,
+                                 "Alpha and Beta on a floating grid of crystals and barriers", "scene"))
+    model = ModelConfig.from_env()
+    st.header("Meet the agents")
+    if model.endpoint.rstrip("/") == DEFAULT_ENDPOINT:
+        opponent = MINIMAX if model.model != MINIMAX else DEFAULT_MODEL
+        with st.container(key="intro-agents", horizontal=True, vertical_alignment="center"):
+            for team, (label, name) in enumerate((("Alpha", model.display_name), ("Beta", MODEL_NAMES[opponent]))):
+                st.html(f'<div class="intro-bot team-{team}"><img src="{agent_avatar(team)}" alt="">'
+                        f'<div><strong>{label}</strong><p>{escape(name)}</p></div></div>')
+            if st.session_state.pair is not None:
+                if st.button("Return to match", icon=":material/play_arrow:"):
+                    st.switch_page(arena_page)
+            elif st.button("Set up live duel", icon=":material/bolt:"):
+                st.session_state.next_game = "Model duel"
+                st.switch_page(arena_page)
+        st.write("In a live duel, each AI chooses its next move from what it can see. Use one NVIDIA Build key for "
+                 "both players, or try Practice with two simulated robots.")
+    else:
+        st.write("Try two strategies in Practice or use Prompt test to compare instructions on your configured model.")
+    with st.container(horizontal=True, vertical_alignment="center", key="about-project"):
+        repository = publish_link("ARENA_REPOSITORY_URL")
+        if repository:
+            st.link_button("View on GitHub", repository, icon=":material/code:")
+        st.caption("An independent Republic Polytechnic student project inspired by NVIDIA’s "
+                   "Building LLM Applications With Prompt Engineering course. Explore how agents can plan "
+                   "routes and manage limited resources in warehouses and deliveries.")
 
 
 def how_page() -> None:
     st.title("How It Works")
-    st.write("Follow one turn from a system prompt to a recorded tool result.")
+    st.write("Each turn, the AI sees nearby tiles, chooses an action and learns what changed.")
     st.graphviz_chart(
         """digraph {
           graph [bgcolor="transparent", rankdir="LR", pad=".25", nodesep=".35"]
-          node [shape="box", style="rounded,filled", color="#365267", fillcolor="#172a36", fontcolor="#edf4fb"]
-          edge [color="#76b9ff", fontcolor="#d1dfeb"]
+          node [shape="box", style="rounded,filled", color="#9a82e3", fillcolor="#252341", fontcolor="#f5f5ff"]
+          edge [color="#58e3d1", fontcolor="#d9d5ef"]
           "Mission prompt" -> "NVIDIA NIM model" -> "LangChain tools" -> "Python rules"
-          "Python rules" -> "Recorded result"
-          "Recorded result" -> "NVIDIA NIM model" [label="next turn"]
+          "Python rules" -> "Game feedback"
+          "Game feedback" -> "NVIDIA NIM model" [label="next turn"]
         }""",
         width="stretch",
     )

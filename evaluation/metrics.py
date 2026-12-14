@@ -12,13 +12,15 @@ def comparison_rows(results: list[dict], mode: str) -> list[dict]:
             rows.append({
                 "pair_id": pair["id"], "mode": mode, "started_utc": pair["started_utc"],
                 "layout": pair["layout"], "difficulty": pair["difficulty"], "seed": pair["seed"],
-                "model": pair["model"]["model"] if pair["model"] else None,
+                "comparison": pair.get("comparison", "Prompts" if pair["model"] else "Routes"),
+                "model": agent.get("model") or (pair["model"]["model"] if pair["model"] else None),
                 "endpoint": pair["model"]["endpoint"] if pair["model"] else None,
                 "temperature": pair["model"]["temperature"] if pair["model"] else None,
                 "max_tokens": pair["model"]["max_tokens"] if pair["model"] else None,
                 "timeout": pair["model"]["timeout"] if pair["model"] else None,
-                **pair["limits"],
-                **{key: value for key, value in agent.items() if key != "trace"},
+                "max_model_calls": pair["limits"]["model_calls"], "max_tool_calls": pair["limits"]["tool_calls"],
+                "seconds": pair["limits"]["seconds"],
+                **{key: value for key, value in agent.items() if key not in {"trace", "model"}},
             })
     return rows
 

@@ -1,104 +1,150 @@
-"""Original SVG arena art and lightweight Streamlit presentation helpers."""
-from base64 import b64encode
+"""Spectator-only maps and player identity. Reading a board never advances a turn."""
+from functools import lru_cache
 from html import escape
 
 import streamlit as st
 
-from game.engine import Snapshot, TILE_NAMES
-from game.maps import CORE_COUNT, ArenaMap, Difficulty, Position
+from game.engine import Snapshot, Trace
+from game.maps import ArenaMap, CORE_COUNT, Difficulty, HAZARD_COST
+from views.art import COLORS, PAINT, PIECES, agent_avatar, motion_image, piece_url, robot, svg_url
 
-COLORS = ("#50e6ae", "#76b9ff")
-TILE_COLORS = {"#": "#293f50", "~": "#322c29", "X": "#143f40", "S": "#182b39",
-               ".": "#152532", "C": "#182b35"}
-LEGEND = (
-    '<div class="arena-legend"><span><b style="color:#ffd376">◆</b>Energy core</span>'
-    '<span><b style="color:#f6a378">▧</b>Hazard</span><span><b style="color:#91a5b8">■</b>Wall</span>'
-    '<span><b style="color:#58f3ca">◉</b>Extraction</span></div>'
-)
+TILES = {
+    "C": ("core", "Energy core", "Collect all three. Picking one up costs 1 energy."),
+    "#": ("wall", "Wall", "A solid barrier. Find another way around."),
+    "~": ("hazard", "Hazard", f"Crossing this tile costs {HAZARD_COST} energy."),
+    "X": ("exit", "Exit", "Reach this pad with all three cores, then extract."),
+    "S": ("start", "Start", "Both agents begin here on separate maps."),
+    ".": ("floor", "Open path", "Moving here costs 1 energy."),
+}
+LEGEND = '<div class="arena-legend">' + "".join(
+    f'<span title="{tip}"><img src="{piece_url(name)}" alt="">{label}</span>'
+    for name, label, tip in list(TILES.values())[:4]
+) + "</div>"
 
 
 def card(title: str, description: str) -> None:
     st.html(f'<div class="arena-card"><h3>{escape(title)}</h3><p>{escape(description)}</p></div>')
 
 
-def _tile(x: int, y: int, tile: str, collected: bool) -> str:
-    current = "." if collected else tile
-    rect = f'<rect width="42" height="42" rx="6" fill="{TILE_COLORS[current]}"/>'
-    marks = {
-        "#": '<path d="M10 16h22v12H10z M10 22h22m-10-6v6m-6 0v6" stroke="#597082" fill="none" opacity=".65"/>',
-        "~": '<path d="m10 29 8-17m1 17 8-17m1 17 8-17" stroke="#f6a378" stroke-width="2" opacity=".75"/>',
-        "X": '<circle cx="21" cy="21" r="12" stroke="#58f3ca" fill="none" stroke-width="2"/>'
-             '<circle cx="21" cy="21" r="4" fill="#58f3ca"/>',
-        "S": '<path d="M15 21h12m-6-6v12" stroke="#7892a7" opacity=".6"/>',
-        "C": '<path d="m21 9 10 12-10 12-10-12z" fill="#ffd376"/>'
-             '<path d="m21 9 10 12H21z" fill="#fff1ba"/>',
-        ".": '<circle cx="21" cy="21" r="1.25" fill="#395164"/>',
-    }
-    text = "collected tile" if collected else TILE_NAMES[tile]
-    return (f'<g transform="translate({x * 46} {y * 46})"><title>{x}, {y}: {text}</title>'
-            f'{rect}{marks[current]}</g>')
+def _tile(arena: ArenaMap, point: tuple[int, int], state: Snapshot) -> str:
+    return "." if point in state.collected else arena.at(point)
 
 
-def _character(position: Position, color: str, team: int, previous: Position | None) -> str:
-    x, y = (v * 46 + 21 for v in position)
-    motion = ""
-    moving = ""
-    if previous is not None and previous != position:
-        px, py = (v * 46 + 21 for v in previous)
-        moving = ' class="moving"'
-        motion = (
-            '<style>@media(prefers-reduced-motion:no-preference){'
-            '.moving{animation:travel .22s ease-out both}'
-            f'@keyframes travel{{from{{transform:translate({px}px,{py}px)}}'
-            f'to{{transform:translate({x}px,{y}px)}}}}'
-            '}</style>'
-        )
-    head = ('<rect x="-11" y="-9" width="22" height="17" rx="4" fill="#152532"/>'
-            if team == 0 else '<path d="m0-11 11 7v9l-11 7-11-7v-9z" fill="#152532"/>')
-    return (f'{motion}<g{moving} transform="translate({x} {y})"><circle r="18" fill="{color}" '
-            f'stroke="#0c1721" stroke-width="2.5"/>{head}'
-            f'<path d="M-5 0h2m6 0h2" stroke="{color}" stroke-width="2.5" stroke-linecap="round"/></g>')
+@lru_cache(maxsize=128)
+def _terrain(arena: ArenaMap, collected: tuple) -> str:
+    """Share the static playing surface across both agents until a core disappears."""
+    pieces = "".join(f'<g id="{key}">{art}</g>' for key, art in PIECES.items())
+    deck = """
+    <g id="floor">
+      <rect width="60" height="60" x="2" y="2" rx="8" fill="#393e59"/>
+      <rect width="60" height="59" x="2" y="3" rx="8" fill="url(#deck)"/>
+      <circle cx="32" cy="32" r="2.2" fill="#535b77"/>
+    </g>
+    <g id="start">
+      <circle cx="32" cy="32" r="18" fill="none" stroke="#8991ac" stroke-width="2" stroke-dasharray="4 5"/>
+      <path d="M32 23v18m-9-9h18" stroke="#8991ac" stroke-width="3"/>
+    </g>
+    """
+    tiles = []
+    for y, row in enumerate(arena.rows):
+        for x, tile in enumerate(row):
+            name = TILES["." if (x, y) in collected else tile][0]
+            surface = "" if name == "floor" else '<use href="#floor"/>'
+            tiles.append(f'<g transform="translate({x*64} {y*64})">{surface}<use href="#{name}"/></g>')
+    return PAINT + f'<defs>{pieces}{deck}</defs>' + "".join(tiles)
 
 
-def _svg_url(view_box: str, content: str) -> str:
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view_box}">{content}</svg>'
-    return "data:image/svg+xml;base64," + b64encode(svg.encode()).decode()
+def _actor(state: Snapshot, team: int, event: Trace | None) -> str:
+    x, y = (coordinate * 64 for coordinate in state.position)
+    cls, effect, shift = "", "", ""
+    if event:
+        if not event.result["ok"]:
+            cls = "bump"
+        elif event.tool == "move":
+            dx, dy = (a * 64 - b for a, b in zip(event.before.position, (x, y)))
+            shift = f'from{{transform:translate({dx}px,{dy}px)}}to{{transform:translate(0,0)}}'
+            cls = "step"
+        elif event.tool == "scan_environment":
+            effect = f'<circle class="scan" cx="32" cy="32" r="23" stroke="{COLORS[team]}" stroke-width="2" fill="none"/>'
+        elif event.tool in {"collect_resource", "extract"}:
+            effect = '<g class="burst">' + "".join(
+                f'<path d="M32 0v-10" stroke="#ffdf70" stroke-width="4" stroke-linecap="round" transform="rotate({angle} 32 32)"/>'
+                for angle in range(0, 360, 45)
+            ) + "</g>"
+    return f"""
+    <style>
+      .scan,.burst {{ opacity:0; transform-origin:32px 32px; }}
+      @media (prefers-reduced-motion:no-preference) {{
+        .step {{ animation:walk .32s cubic-bezier(.2,.7,.3,1); }}
+        .bump {{ animation:blocked .28s; }}
+        .scan,.burst {{ animation:signal .62s ease-out; }}
+        @keyframes walk {{{shift}}}
+        @keyframes blocked {{25%{{transform:translateX(-6px)}}65%{{transform:translateX(5px)}}}}
+        @keyframes signal {{from{{transform:scale(.45); opacity:1}}to{{transform:scale(3); opacity:0}}}}
+      }}
+    </style>
+    <g transform="translate({x} {y})"><g class="{cls}">{robot(team)}</g>{effect}</g>"""
 
 
-def agent_avatar(team: int) -> str:
-    return _svg_url("0 0 42 42", _character((0, 0), COLORS[team], team, None))
+def board(arena: ArenaMap, state: Snapshot, team: int, events: list[Trace], *,
+          animate: bool, trail: bool, vision: bool) -> str:
+    size = 64 * arena.size
+    contents = _terrain(arena, state.collected)
+    if trail:
+        route = [arena.start] + [e.after.position for e in events if e.before.position != e.after.position]
+        coords = " ".join(f"{x*64+32},{y*64+32}" for x, y in route)
+        contents += (f'<polyline points="{coords}" stroke="{COLORS[team]}" stroke-width="5" '
+                     'stroke-dasharray="2 11" stroke-linecap="round" opacity=".85" fill="none"/>')
+    visible = None
+    if vision:
+        # Use the latest observation available at this exact replay frame.
+        scan = next((e.result for e in reversed(events) if "visible_tiles" in e.result), None)
+        if scan is None:
+            from game.engine import Mission
+            scan = Mission(arena, Difficulty(state.energy, 1)).scan()
+        visible = {tuple(entry["position"]) for entry in scan["visible_tiles"]}
+    targets = []
+    for y in range(arena.size):
+        for x in range(arena.size):
+            point = (x, y)
+            name, label, tip = TILES[_tile(arena, point, state)]
+            if visible is not None and point not in visible:
+                contents += (f'<rect x="{x*64}" y="{y*64}" width="64" height="64" fill="#161929"/>'
+                             f'<circle cx="{x*64+32}" cy="{y*64+32}" r="2" fill="#414562"/>')
+                label, tip = "Out of view", "The agent cannot see this tile right now."
+            if point == state.position:
+                label = f'{"Alpha" if team == 0 else "Beta"} · {label}'
+            # Only special tiles need keyboard stops. Tap or hover any tile to inspect it.
+            focus = 0 if (name != "floor" and label != "Out of view") or point == state.position else -1
+            targets.append(f'<span tabindex="{focus}" aria-label="{label}. {tip}" data-tip="{label} · {tip}"></span>')
+    event = events[-1] if events and animate else None
+    box = f"0 0 {size} {size}"
+    src = svg_url(box, contents + _actor(state, team, event))
+    still = svg_url(box, contents + _actor(state, team, None)) if event else None
+    image = motion_image(src, still, f"{arena.name} map. Agent at {state.position}.")
+    return (
+        f'<div class="arena-board">{image}'
+        f'<div class="tile-inspector" style="--size:{arena.size}">{"".join(targets)}</div></div>'
+    )
 
 
-def board(arena: ArenaMap, state: Snapshot, team: int, previous: Position | None = None,
-          *, hero: bool = False, animate: bool = True) -> str:
-    label = "Alpha" if team == 0 else "Beta"
-    tiles = "".join(_tile(x, y, tile, (x, y) in state.collected)
-                    for y, row in enumerate(arena.rows) for x, tile in enumerate(row))
-    dots = _character(state.position, COLORS[team], team, previous if animate else None)
-    if hero:
-        dots += _character((4, 4), COLORS[1], 1, None)
-        dots += '<path d="M21 67v46h46v93h138" stroke="#50e6ae" stroke-width="1.5" fill="none" stroke-dasharray="4 5" opacity=".55"/>'
-    desc = f"{arena.name} spectator map. {label} at {state.position}. {len(state.collected)} of 3 cores collected."
-    return f'<img src="{_svg_url("-2 -2 322 322", tiles + dots)}" alt="{escape(desc)}">'
-
-
-def agent_panel(label: str, team: int, strategy: str, status: str, state: Snapshot,
+def agent_panel(label: str, team: int, identity: str, status: str, state: Snapshot,
                 difficulty: Difficulty, map_image: str) -> None:
     energy = 100 * state.energy / difficulty.energy
     cores = len(state.collected)
-    diamonds = "".join(f'<i class="{"is-filled" if index < cores else ""}"></i>' for index in range(CORE_COUNT))
+    diamonds = "".join(f'<i class="{"filled" if n < cores else ""}"></i>' for n in range(CORE_COUNT))
     st.html(
         f'<article class="arena-competitor" style="--team:{COLORS[team]};--fill:{energy:.3f}%">'
-        '<header class="arena-competitor-head">'
-        f'<img src="{agent_avatar(team)}" alt=""><div><h3>{escape(label)}</h3>'
-        f'<p>{escape(strategy)}</p></div></header>'
-        f'<p class="arena-competitor-status" data-status="{state.status}">{escape(status)}</p>'
-        '<dl class="arena-competitor-stats">'
-        f'<div><dt>Cores</dt><dd>{cores} <small>/ {CORE_COUNT}</small></dd>'
-        f'<div class="arena-core-pips" aria-hidden="true">{diamonds}</div></div>'
-        f'<div><dt>Energy</dt><dd>{state.energy} <small>/ {difficulty.energy}</small></dd>'
-        f'<div class="arena-energy-track" role="progressbar" aria-label="{escape(label)} energy reserve" '
+        '<div class="competitor-head">'
+        f'<img src="{agent_avatar(team)}" alt=""><h3>{escape(label)}</h3>'
+        f'<span data-status="{state.status}">{escape(status)}</span></div>'
+        f'<div class="model-name">{escape(identity)}</div>'
+        '<div class="stats">'
+        f'<div>Energy <strong>{state.energy}<small> / {difficulty.energy}</small></strong>'
+        f'<div class="energy-track" role="progressbar" aria-label="{escape(label)} energy" '
         f'aria-valuenow="{state.energy}" aria-valuemin="0" aria-valuemax="{difficulty.energy}"><i></i></div></div>'
-        f'<div><dt>Actions</dt><dd>{difficulty.actions - state.actions} <small>left</small></dd></div></dl>'
-        f'<div class="arena-board">{map_image}</div></article>'
+        f'<div>Cores <strong>{cores}<small> / {CORE_COUNT}</small></strong>'
+        f'<div class="core-pips" aria-hidden="true">{diamonds}</div></div>'
+        f'<div>Actions <strong>{state.actions}<small> / {difficulty.actions}</small></strong></div></div>'
+        f'{map_image}</article>'
     )

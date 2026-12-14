@@ -3,6 +3,7 @@ import streamlit as st
 
 from evaluation.experiment import DEFAULT_LIMITS
 from prompts.profiles import MAX_CUSTOM_LENGTH, PROFILE_DESCRIPTIONS, PROFILES, build_prompt
+from views.art import agent_avatar
 
 
 def _preview(profile: str, custom: str) -> None:
@@ -24,15 +25,15 @@ def _preview(profile: str, custom: str) -> None:
 
 def lab_page(arena_page) -> None:
     st.title("Prompt Engineering Lab")
-    st.write("Change how the model approaches the mission. Compare two prompts on the same seeded map and keep the model, tools and budgets fixed.")
-    st.info("Prompt changes affect NVIDIA live runs. The key-free demo uses explicit Python route policies.")
+    st.write("Give the same AI two sets of instructions. See which robot does better on the same map with the same budget.")
 
     defaults = st.session_state.defaults
     selected = {}
     custom = {}
-    for name, column in zip(("alpha", "beta"), st.columns(2)):
-        with column:
-            st.subheader(name.title())
+    for team, (name, column) in enumerate(zip(("alpha", "beta"), st.columns(2))):
+        with column, st.container(key=f"lab-{name}"):
+            st.html(f'<div class="intro-bot team-{team}"><img src="{agent_avatar(team)}" alt="">'
+                    f'<strong>{name.title()}</strong></div>')
             selected[name] = st.selectbox(
                 f"{name.title()} profile", tuple(PROFILES),
                 index=tuple(PROFILES).index(defaults[name]), key=f"lab_profile_{name}",
@@ -42,7 +43,7 @@ def lab_page(arena_page) -> None:
                 value=st.session_state[f"custom_{name}"], max_chars=MAX_CUSTOM_LENGTH, height=100,
                 help="Select Custom to include this strategy. It cannot grant new tools.",
             )
-    applied = st.button("Apply to next live experiment", type="primary")
+    applied = st.button("Apply to next live experiment", type="primary", icon=":material/check:")
     if applied:
         if any(selected[name] == "Custom" and not custom[name].strip() for name in selected):
             st.warning("Add strategy text for each agent using the Custom profile.")
@@ -50,7 +51,7 @@ def lab_page(arena_page) -> None:
             st.session_state.defaults = {**defaults, **selected}
             for name, value in custom.items():
                 st.session_state[f"custom_{name}"] = value
-            st.session_state.run_mode = "NVIDIA live"
+            st.session_state.next_game = "Prompt test"
             st.success("Applied to the next experiment. An existing pair keeps the prompts it started with.")
     st.page_link(arena_page, label="Go to Agent Arena", icon=":material/arrow_forward:")
 

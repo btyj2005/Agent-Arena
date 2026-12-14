@@ -4,11 +4,11 @@ import json
 import plotly.express as px
 import streamlit as st
 
-from agents.nvidia import ModelConfig
+from agents.nvidia import MODEL_NAMES, ModelConfig
 from evaluation.experiment import DEMO, LIVE
 from evaluation.metrics import as_csv, comparison_rows, success_summary
 from evaluation.report import live_report
-from views.render import COLORS
+from views.art import COLORS
 from views.state import api_key
 
 CHARTS = {
@@ -21,16 +21,18 @@ CHARTS = {
 
 def dashboard_page() -> None:
     st.title("Evaluation Dashboard")
-    st.write("Compare measured mission outcomes, inspect paired trials and export the evidence.")
-    mode = st.radio("Result source", (DEMO, LIVE), horizontal=True, key="evaluation_mode")
+    st.write("Compare the robots’ results across matches. See who reached the exit and how much energy they saved.")
+    modes = (DEMO, LIVE)
+    mode = st.radio("Result source", modes, index=modes.index(st.session_state.get("results_mode", DEMO)),
+                    horizontal=True, key="evaluation_mode")
     history = [pair for pair in st.session_state.history if pair["mode"] == mode]
     if not history:
-        st.info("No results here yet. Finish or stop a paired experiment in Agent Arena to populate this dashboard.")
+        st.info("Play a match in the Arena to see how far each robot got and how much energy it used.")
         return
     rows = comparison_rows(history, mode)
     summary = success_summary(rows)
     a, b, c, d = st.columns(4)
-    a.metric("Paired trials", summary["pairs"])
+    a.metric("Matches", summary["pairs"])
     rate = summary["success_rate"]
     b.metric("Success rate", f"{rate:.0%}" if rate is not None else "—")
     c.metric("API failures", summary["api_failures"])
@@ -46,8 +48,11 @@ def dashboard_page() -> None:
     for (strategy, version, model), group in buckets.items():
         summary_group = success_summary(group)
         group_rate = summary_group["success_rate"]
+        identity = {"Strategy": strategy}
+        if mode == LIVE:
+            identity.update({"Model": MODEL_NAMES.get(model, model), "Version": version})
         performance.append({
-            "Strategy": strategy, "Version": version, "Model": model,
+            **identity,
             "Successes": summary_group["successes"], "Missions": summary_group["completed_missions"],
             "Success rate": f"{group_rate:.0%}" if group_rate is not None else "—",
             "API failures": summary_group["api_failures"], "Interrupted": summary_group["interrupted"],
@@ -60,14 +65,17 @@ def dashboard_page() -> None:
     if not chart_rows:
         st.info("This result set has no values for the selected metric.")
     else:
+        trials = {item["id"]: f"Match {i}" for i, item in enumerate(reversed(history), 1)}
         figure = px.bar(
-            chart_rows, x="pair_id", y=key, color="agent", barmode="group",
+            [{**row, "match": trials[row["pair_id"]]} for row in chart_rows],
+            x="match", y=key, color="agent", barmode="group",
             color_discrete_map=dict(zip(("Alpha", "Beta"), COLORS)),
-            hover_data=["layout", "seed", "outcome"],
-            labels={"pair_id": "Paired trial", key: chart, "agent": "Agent"},
+            category_orders={"match": list(trials.values())},
+            hover_data=["layout", "seed", "outcome", "model" if mode == LIVE else "policy", "pair_id"],
+            labels={"match": "", "pair_id": "Match ID", key: chart, "agent": "Agent"},
         )
         figure.update_layout(
-            paper_bgcolor="#111e2a", plot_bgcolor="#111e2a", font_color="#e0ecf6",
+            paper_bgcolor="#171928", plot_bgcolor="#171928", font_color="#f5f5ff",
             margin=dict(l=12, r=12, t=18, b=18), height=310, legend_title_text="",
         )
         st.plotly_chart(figure, width="stretch", config={"displayModeBar": False})
@@ -90,7 +98,7 @@ def dashboard_page() -> None:
         if selected not in reports and st.button("Explain these results"):
             key_value = api_key()
             if not key_value:
-                st.warning("Add your NVIDIA API key in the sidebar first.")
+                st.warning("Open Settings in the navigation bar to add your NVIDIA key.")
                 return
             chosen = next(item for item in eligible if item["id"] == selected)
             try:
