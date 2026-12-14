@@ -1,6 +1,6 @@
 """Bounded, replayable turn controllers for separate demo and live missions."""
 import asyncio
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import json
 from time import perf_counter
 
@@ -12,12 +12,73 @@ from pydantic import ValidationError
 
 from agents.nvidia import RETRYABLE, ModelConfig, create_model, error_code
 from agents.tools import mission_tools
-from game.engine import Mission
+from game.engine import ActionPurpose, Mission, Trace
 from game.maps import Difficulty
 from game.planner import find_route
 from prompts.profiles import Material
 
 DEMO_POLICIES = ("Shortest route", "Energy-aware route")
+PURPOSE_TEXT = {
+    ActionPurpose.EXPLORE: "To learn more about the surrounding area.",
+    ActionPurpose.FIND_CORE: "To look for one of the remaining energy cores.",
+    ActionPurpose.COLLECT_CORE: "To recover an energy core and make progress toward extraction.",
+    ActionPurpose.EXTRACT: "To reach extraction and finish the mission.",
+    ActionPurpose.SAVE_ENERGY: "To save energy for the rest of the mission.",
+    ActionPurpose.CHECK_PROGRESS: "To verify my mission progress before deciding what to do next.",
+    ActionPurpose.BACKTRACK: "To return to a previous tile and try another route.",
+}
+TOOL_PURPOSE = {
+    "scan_environment": "See nearby paths, walls and hazards before moving.",
+    "collect_resource": "Pick up the core on the current tile and count it toward the three required.",
+    "inspect_inventory": "Check which energy cores have already been recovered.",
+    "check_status": "Check the current position, energy and actions remaining.",
+    "extract": "Finish the mission from the extraction tile with all three cores.",
+    "move": "Move one tile and reveal the surrounding area from the new position.",
+}
+
+
+@dataclass(frozen=True)
+class ActionExplanation:
+    source: str
+    text: str
+
+
+def explain_action(event: Trace, policy: str | None = None) -> ActionExplanation:
+    purpose = event.arguments.get("purpose")
+    if purpose in PURPOSE_TEXT:
+        return ActionExplanation("Agent’s stated goal", PURPOSE_TEXT[purpose])
+    if not event.result["ok"]:
+        return ActionExplanation("Game feedback", "The game rejected this attempt. See the tool result for the rule it hit.")
+    if policy and event.tool == "move":
+        goal = "uses the fewest actions" if policy == DEMO_POLICIES[0] else "uses the least energy within the mission limits"
+        return ActionExplanation("Demo policy", f"This is the next step on the route that {goal}.")
+    return ActionExplanation("Demo policy" if policy else "Tool purpose", TOOL_PURPOSE[event.tool])
+
+
+def describe_action(event: Trace) -> str:
+    """Translate a real tool result into a short update for the mission chat."""
+    tool = event.tool
+    if not event.result["ok"]:
+        if event.before.actions == event.after.actions:
+            return "The game rejected my request before I could act."
+        if tool == "move":
+            return f"I tried to go {event.arguments['direction']}. A wall or the edge of the map blocked me."
+        if tool == "collect_resource":
+            return "I tried to pick up a core. This tile had no core left to collect."
+        return "I tried to extract. I need all three cores and must be on the extraction tile."
+
+    if tool == "move":
+        cost = event.before.energy - event.after.energy
+        return f"I moved {event.arguments['direction']} and used {cost} energy."
+    if tool == "collect_resource":
+        return f"I picked up an energy core. I have {event.result['cores']} of the {event.result['required_cores']} I need."
+    if tool == "inspect_inventory":
+        return f"I checked my inventory. I have {event.result['cores']} of the {event.result['required_cores']} cores."
+    if tool == "check_status":
+        return f"I checked my status. I have {event.result['energy']} energy and {event.result['actions_remaining']} actions left."
+    if tool == "extract":
+        return "I reached extraction with all three energy cores. Mission complete."
+    return "I looked around to see which nearby paths are open."
 
 
 @dataclass(frozen=True)
@@ -82,6 +143,10 @@ class AgentRun:
                     self._count_tokens(message)
                     if message.tool_calls:
                         message.tool_calls = message.tool_calls[:1]
+                        args = message.tool_calls[0]["args"]
+                        purpose = args.get("purpose")
+                        if not isinstance(purpose, str) or purpose not in PURPOSE_TEXT:
+                            args.pop("purpose", None)
                         message.invalid_tool_calls = []
                         # Preserve assistant content for the provider conversation, never in the public trace.
                     elif message.invalid_tool_calls:
@@ -180,3 +245,9 @@ class AgentRun:
         """Release the provider and private message history when an experiment ends."""
         self.agent = None
         self.messages = []
+
+    def trace(self) -> list[dict]:
+        return [
+            {**record, "update": describe_action(event), "explanation": asdict(explain_action(event, self.policy))}
+            for record, event in zip(self.mission.trace(), self.mission.events, strict=True)
+        ]

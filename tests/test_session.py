@@ -38,3 +38,13 @@ def test_replay_frames_are_immutable_and_an_interruption_does_not_double_count()
     pair.step()
     assert len(pair.frames) == final_frame_count
     assert all(row["outcome"] == "interrupted" for row in pair.result()["agents"])
+
+
+def test_demo_trace_exports_english_route_explanations():
+    pair = Experiment(PairConfig())
+    pair.step()
+    pair.step()
+    alpha, beta = pair.result(traces=True)["agents"]
+    assert "fewest actions" in alpha["trace"][1]["explanation"]["text"]
+    assert "least energy" in beta["trace"][1]["explanation"]["text"]
+    assert beta["trace"][1]["explanation"]["source"] == "Demo policy"

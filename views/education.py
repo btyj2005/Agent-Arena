@@ -93,9 +93,9 @@ def how_page() -> None:
     )
     with st.expander("Tool and validation example", expanded=True):
         st.code(
-            '@tool(args_schema=MoveArguments)\ndef move(direction: Direction) -> dict:\n'
+            '@tool(args_schema=MoveArguments)\ndef move(direction: Direction, purpose: ActionPurpose | None = None) -> dict:\n'
             '    """Move exactly one tile and observe the result and nearby tiles."""\n'
-            '    return mission.execute("move", {"direction": direction})',
+            '    return mission.execute("move", {"direction": direction}, purpose=purpose)',
             language="python",
         )
     with st.expander("LCEL report example"):

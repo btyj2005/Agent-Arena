@@ -84,6 +84,25 @@ def test_known_invalid_and_unauthorized_tools_are_recorded_without_mutation():
     assert trace[1]["tool"] == "[unknown tool]"
 
 
+def test_live_explanation_uses_only_the_structured_public_goal():
+    run, _ = agent(iter([
+        AIMessage(content="private model text", tool_calls=[
+            {"name": "move", "args": {"direction": "east", "purpose": "explore"}, "id": "first"}
+        ]),
+        calls(("check_status", {"purpose": ["unsafe free text"]})),
+    ]))
+    run.step()
+    run.step()
+    move, status = run.trace()
+    assert move["arguments"] == {"direction": "east", "purpose": "explore"}
+    assert move["explanation"]["source"] == "Agent’s stated goal"
+    assert "surrounding area" in move["explanation"]["text"]
+    assert move["update"] == "I moved east and used 1 energy."
+    assert status["result"]["ok"] and status["explanation"]["source"] == "Tool purpose"
+    assert status["arguments"] == {}
+    assert "private model text" not in str(run.trace()) and "unsafe free text" not in str(run.trace())
+
+
 def test_tool_budget_model_budget_and_time_budget():
     for limits, expected in ((Limits(tool_calls=1), "tool_budget"), (Limits(model_calls=1), "model_budget")):
         run, _ = agent(iter([calls(("check_status", {}))]), limits)

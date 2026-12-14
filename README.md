@@ -19,11 +19,11 @@ I built this project to apply lessons from NVIDIA’s *Building LLM Applications
 
 1. Open the [public Streamlit application](https://btyj-agent-arena.streamlit.app/) and select **Start Experiment**.
 2. Choose **Deterministic demo**, select a map, difficulty and seed, and select **Start**. This mode needs no API key.
-3. Use **Next Step** or **Run Automatically**. Open the tool logs to see the actual arguments, results and state changes.
+3. Use **Next Step** or **Run Automatically**. In **Mission chat**, Alpha and Beta describe what happened and why they chose the action. Compare their maps, cores, energy and actions side by side. Open **Technical details** to inspect tool arguments, results and state changes.
 4. After the pair stops, use **Replay** to revisit previous states. Open **Evaluation Dashboard** for charts, recorded outcomes and CSV or JSON exports.
 5. To compare prompts, choose profiles in the **Prompt Engineering Lab** and apply them. Switch to **NVIDIA live** and enter your own key in **Live inference settings**.
 
-![Agent Arena gameplay](showcase/screenshots/02-arena.png)
+![Agent comparison and Mission chat](showcase/screenshots/08-action-explanations.png)
 
 ## What is Agentic AI?
 
@@ -51,7 +51,7 @@ flowchart LR
     E --> L[Optional LCEL report]
 ```
 
-The six tools are `scan_environment`, `move`, `collect_resource`, `inspect_inventory`, `check_status`, and `extract`. A tool gives the model the current mission status and, where appropriate, nearby tiles. Spectators can see the full map. Python records execution timestamps, validated game state, and actual outcomes. The interface displays observable actions and tool results.
+The six tools are `scan_environment`, `move`, `collect_resource`, `inspect_inventory`, `check_status`, and `extract`. A tool gives the model the current mission status and, where appropriate, nearby tiles. Spectators can see the full map. Live agents can include a short structured goal with each tool call. The app renders that goal in English alongside the actual result, with a tool-purpose explanation as a fallback.
 
 The Basic profile gives the mission objective. Engineered adds strategy guidance. Few-shot provides three observation and action examples. Custom accepts a visitor's own strategy. Every profile receives identical game rules, available tools and limits.
 

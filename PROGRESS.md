@@ -22,3 +22,9 @@
 - Confirmed a real NVIDIA report passed the Pydantic schema using the first paced comparison.
 - Chrome passed all six pages on desktop, the demo workflow and exports, pause, replay, reset, stop, prompt editing, missing-key feedback and a 390 px viewport check. The mode-switch regression found during this pass is covered by the automated tests. Seven real screenshots are in the showcase.
 - Published the source to [GitHub](https://github.com/btyj2005/Agent-Arena) after checking tracked history and local exclusions. Deployed Python 3.12 on [Streamlit Community Cloud](https://btyj-agent-arena.streamlit.app/). The requested initial subdomain was unavailable.
+
+## Arena chat and comparison
+
+- Added a chronological Mission chat with distinct Alpha and Beta avatars, English updates, and a short goal or demo-policy explanation. Replay and JSON exports retain the same records.
+- Aligned the team maps and progress indicators. Moved prompts and raw tool logs into Technical details.
+- Verified that both live NVIDIA agents supplied a stated goal on their first tested turn. The Python suite passed 29 tests.

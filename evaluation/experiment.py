@@ -120,7 +120,7 @@ class Experiment:
                 "input_tokens": run.input_tokens,
                 "output_tokens": run.output_tokens,
                 "usage_responses": run.usage_responses,
-                **({"trace": mission.trace()} if traces else {}),
+                **({"trace": run.trace()} if traces else {}),
             })
         return {
             "id": self.id, "mode": config.mode, "started_utc": self.started,

@@ -2,6 +2,7 @@
 from collections import deque
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+from enum import StrEnum
 from typing import Any
 
 from game.maps import CORE_COUNT, DIRECTIONS, HAZARD_COST, ArenaMap, Difficulty, Position, neighbor
@@ -9,6 +10,16 @@ from game.maps import CORE_COUNT, DIRECTIONS, HAZARD_COST, ArenaMap, Difficulty,
 TILE_NAMES = {"#": "wall", "~": "hazard", "S": "start", "X": "extraction", "C": "core", ".": "floor"}
 CHANGING_TOOLS = {"move", "collect_resource", "extract"}
 READ_TOOLS = {"scan_environment", "inspect_inventory", "check_status"}
+
+
+class ActionPurpose(StrEnum):
+    EXPLORE = "explore"
+    FIND_CORE = "find_core"
+    COLLECT_CORE = "collect_core"
+    EXTRACT = "extract"
+    SAVE_ENERGY = "save_energy"
+    CHECK_PROGRESS = "check_progress"
+    BACKTRACK = "backtrack"
 
 
 @dataclass(frozen=True)
@@ -78,11 +89,15 @@ class Mission:
             ],
         }
 
-    def execute(self, name: str, arguments: dict[str, Any] | None = None) -> dict:
+    def execute(
+        self, name: str, arguments: dict[str, Any] | None = None, *, purpose: ActionPurpose | None = None
+    ) -> dict:
         arguments = {} if arguments is None else arguments
         direction = arguments.get("direction")
         valid_direction = isinstance(direction, str) and direction in DIRECTIONS
         safe_args = {"direction": direction if valid_direction else "[invalid]"} if "direction" in arguments else {}
+        if isinstance(purpose, ActionPurpose):
+            safe_args["purpose"] = purpose.value
         before = self.state
         if before.status != "running":
             return {"ok": False, "message": "This mission has ended.", **self.status()}

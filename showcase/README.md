@@ -3,6 +3,7 @@
 - [Public Streamlit app](https://btyj-agent-arena.streamlit.app/)
 - [Public GitHub repository](https://github.com/btyj2005/Agent-Arena)
 - [Actual application screenshots](screenshots)
+- [Mission comparison and chat](screenshots/08-action-explanations.png)
 - [Architecture diagram](architecture.mmd)
 - [Observed demo tool calls](demo-tool-trace.json)
 - [Initial live tool calls](live-baseline-tool-trace.json)

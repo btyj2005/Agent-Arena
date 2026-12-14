@@ -11,4 +11,6 @@
 
 The engine checks each action. A direction must be north, south, east or west. Invalid argument schemas and unknown tool names produce a trace and no game-state change. Validly formed but rejected game actions, such as walking into a wall, spend one action and one energy. Scans, checks and inventory reads use a tool call without spending game energy.
 
-Each trace includes the UTC execution timestamp, tool name, validated arguments, observation or outcome, and before/after state. Unknown names and raw malformed text are sanitized in exported traces.
+Live tools accept an optional `purpose` from a fixed list of mission goals. The app renders a valid choice in English and labels it **Agent’s stated goal**. Other explanations describe the Python route policy, the selected tool’s purpose or a rejected call.
+
+Each trace includes the UTC execution timestamp, tool name, validated arguments, explanation, observation or outcome, and before/after state. Unknown names and raw malformed text are sanitized in exported traces.

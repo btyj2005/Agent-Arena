@@ -1,5 +1,6 @@
 <style>
-:root { --arena-green:#50e6ae; --arena-blue:#76b9ff; --arena-muted:#a8bccd; --arena-edge:#263a4a; }
+:root { --arena-green:#50e6ae; --arena-blue:#76b9ff; --arena-muted:#a8bccd; --arena-edge:#263a4a;
+  --arena-panel:#11202c; --arena-board:#0c1721; --arena-track:#273746; }
 [data-testid="stAppViewContainer"] { background:radial-gradient(ellipse at 85% 0%,#142433 0%,#0b121a 48%); }
 [data-testid="stSidebar"] { border-right:1px solid #21313f; }
 [data-testid="stSidebarNavLink"]:hover { background:#1b3040; }
@@ -21,28 +22,66 @@ h1,h2,h3 { letter-spacing:-.035em; }
 .arena-card { background:#11202c; height:100%; padding:1.1rem 1.2rem; border:1px solid var(--arena-edge); border-radius:12px; }
 .arena-card h3 { padding:0; margin:.07rem 0 .45rem; font-size:1.06rem; color:#edf4fb; }
 .arena-card p { color:#b7c8d7; margin:0; font-size:.93rem; line-height:1.6; }
-.arena-board { padding:.6rem; background:#0c1721; border:1px solid var(--arena-edge); border-radius:10px; }
+.arena-board { padding:.6rem; background:var(--arena-board); border:1px solid var(--arena-edge); border-radius:10px; }
 .arena-board img { display:block; margin:auto; width:100%; max-width:400px; }
-.arena-agent { display:flex; align-items:center; justify-content:space-between; gap:.7rem; margin:.1rem 0 .15rem; }
-.arena-agent strong { color:var(--team); font-size:1.38rem; letter-spacing:-.04em; }
-.arena-agent strong::before { content:""; display:inline-block; width:.57rem; height:.57rem;
-  border-radius:100%; background:var(--team); margin-right:.52rem; vertical-align:2px; }
-.arena-agent span { color:#c7d4df; font-size:.8rem; text-align:right; }
-.arena-progress { margin:.25rem 0 .9rem; }
-.arena-progress small { display:block; margin-bottom:.32rem; color:#b5c7d6; }
-.arena-progress div { height:6px; background:#273746; border-radius:6px; overflow:hidden; }
-.arena-progress i { display:block; width:var(--fill); height:100%; border-radius:6px; background:var(--team);
+.arena-competitor { padding:.85rem; background:var(--arena-panel); border:1px solid var(--arena-edge);
+  border-top:2px solid var(--team); border-radius:12px; }
+.arena-competitor-head { display:flex; align-items:center; gap:.62rem; min-width:0; }
+.arena-competitor-head img { width:2.35rem; height:2.35rem; flex:none; }
+.arena-competitor-head h3 { margin:0; padding:0; color:var(--team); font-size:1.25rem; line-height:1.15; }
+.arena-competitor-head p { margin:0; color:var(--arena-muted); font-size:.82rem; line-height:1.35; }
+.arena-competitor-status { margin:.68rem 0 0; padding:.17rem .52rem; width:fit-content; border-radius:6px;
+  background:var(--arena-board); color:#c7d4df; font-size:.78rem; }
+.arena-competitor-status[data-status="success"] { color:var(--arena-green); }
+.arena-competitor-status[data-status="game_failure"], .arena-competitor-status[data-status="api_failure"] { color:#ffd376; }
+.arena-competitor-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.44rem;
+  margin:.65rem 0 .78rem; padding:.65rem 0; border-top:1px solid var(--arena-edge); }
+.arena-competitor-stats dt { color:var(--arena-muted); font-size:.74rem; }
+.arena-competitor-stats dd { margin:0 0 .25rem; font-variant-numeric:tabular-nums; font-size:1.24rem;
+  font-weight:670; line-height:1.1; }
+.arena-competitor-stats dd small { color:var(--arena-muted); font-size:.72rem; font-weight:500; }
+.arena-energy-track { height:4px; width:82%; background:var(--arena-track); border-radius:6px; overflow:hidden; }
+.arena-energy-track i { display:block; width:var(--fill); height:100%; border-radius:6px; background:var(--team);
   animation: arena-fill .24s ease-out; }
+.arena-core-pips { display:flex; height:4px; align-items:center; gap:.3rem; padding-left:2px; }
+.arena-core-pips i { width:5px; height:5px; transform:rotate(45deg); background:var(--arena-track); }
+.arena-core-pips .is-filled { background:#ffd376; }
+.st-key-mission-chat [data-testid="stChatMessage"] { background:var(--arena-panel);
+  border:1px solid var(--arena-edge); border-radius:10px; padding:.68rem .72rem; }
+.st-key-mission-chat [data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] p { overflow-wrap:anywhere; }
+.st-key-mission-chat [data-testid="stChatMessage"] img { object-fit:contain; }
 @keyframes arena-fill { from { opacity:.5; } to { opacity:1; } }
 .arena-legend { display:flex; gap:.95rem; flex-wrap:wrap; padding:.05rem .1rem .3rem;
   color:#b5c7d6; font-size:.84rem; }
 .arena-legend b { margin-right:.28rem; }
 [data-testid="stMetricValue"] { font-size:clamp(1.08rem,2.6vw,1.75rem); }
 [data-testid="stMetricLabel"] { color:#b9c9d8; }
+@media(max-width:1050px) {
+  .st-key-arena-layout [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-mission-chat) {
+    flex-direction:column;
+  }
+  .st-key-arena-layout [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .st-key-mission-chat)
+    > [data-testid="stColumn"] { flex:1 1 auto; width:100%; }
+}
 @media(max-width:750px) {
   .arena-hero { grid-template-columns:minmax(0,1fr); gap:1.2rem; padding:1.35rem; }
   .arena-hero img { max-width:225px; margin-left:0; }
   [data-testid="stMainBlockContainer"] { padding-top:2.65rem; }
+  .st-key-arena-boards [data-testid="stHorizontalBlock"] { flex-wrap:nowrap; gap:.5rem; }
+  .st-key-arena-boards [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] { min-width:0; flex:1 1 0; }
+  .arena-competitor { padding:.55rem; }
+  .arena-competitor-head { gap:.35rem; }
+  .arena-competitor-head img { width:1.75rem; height:1.75rem; }
+  .arena-competitor-head h3 { font-size:1.05rem; }
+  .arena-competitor-head p { font-size:.72rem; }
+  .arena-competitor-stats dt { font-size:.68rem; }
+  .arena-competitor-stats dd { font-size:1rem; }
+  .arena-competitor-stats dd small { font-size:.62rem; }
+  .arena-competitor .arena-board { padding:.33rem; }
+}
+@media(max-width:600px) {
+  .st-key-arena-layout [data-testid="stColumn"]:has(.st-key-mission-chat) { order:-1; }
+  .st-key-mission-chat { max-height:300px; }
 }
 @media(prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
 </style>

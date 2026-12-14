@@ -12,6 +12,8 @@ RULES = """Recover exactly three energy cores and call extract at the extraction
 Coordinates are [x, y] and start at zero in the top-left. East increases x; south increases y.
 Tools: scan_environment, move, collect_resource, inspect_inventory, check_status, extract.
 Use at most one tool per model turn. A valid move, collection or extraction spends one action.
+Include one listed purpose in every tool call to state your immediate goal for the mission chat.
+For example, call scan_environment with purpose "explore".
 Movement costs 1 energy, or {hazard_cost} when entering a hazard. Collection costs 1 energy.
 A rejected game action spends 1 action and 1 energy. Observation tools spend neither.
 You can only collect from your current tile. A valid extraction spends no energy.
@@ -35,11 +37,11 @@ PROFILES = {
 }
 EXAMPLES = (
     {"observation": "Position [2, 3]. An uncollected core is on [2, 3].",
-     "action": "collect_resource()"},
+     "action": 'collect_resource({"purpose": "collect_core"})'},
     {"observation": "Position [1, 1]. East is a wall; known core [1, 3] is reachable to the south.",
-     "action": 'move({"direction": "south"})'},
+     "action": 'move({"direction": "south", "purpose": "find_core"})'},
     {"observation": "Position [4, 4] is extraction. Inventory has all three cores.",
-     "action": "extract()"},
+     "action": 'extract({"purpose": "extract"})'},
 )
 FEW_SHOT = FewShotChatMessagePromptTemplate(
     examples=list(EXAMPLES),
