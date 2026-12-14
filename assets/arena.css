@@ -81,6 +81,9 @@ h1,h2,h3 { letter-spacing:-.035em; }
 }
 @media(max-width:600px) {
   .st-key-arena-layout [data-testid="stColumn"]:has(.st-key-mission-chat) { order:-1; }
+  .st-key-arena-layout [data-testid="stLayoutWrapper"]:has(> .st-key-mission-chat) {
+    height:300px; flex-basis:300px;
+  }
   .st-key-mission-chat { max-height:300px; }
 }
 @media(prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
