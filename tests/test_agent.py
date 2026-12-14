@@ -8,6 +8,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 import pytest
 
 from agents.nvidia import DEFAULT_MODEL, MINIMAX, ModelConfig, create_model, error_code
+from agents.quota import SharedBudget
 from agents.run import AgentRun, Limits
 from agents.tools import MoveArguments, mission_tools
 from evaluation.experiment import DEFAULT_LIMITS, DEMO, LIVE, Experiment, PairConfig
@@ -93,6 +94,26 @@ def test_duel_rejects_identical_models_or_unequal_instructions():
         PairConfig(mode=LIVE, opponent=MINIMAX)
     with pytest.raises(ValueError, match="same prompt"):
         PairConfig(mode=LIVE, opponent=MINIMAX, profiles=("Custom", "Custom"), custom=("east", "west"))
+
+
+def test_shared_allowance_is_checked_before_retries_and_stops_the_pair():
+    class TransientError(Exception):
+        status_code = 503
+
+    class Unavailable(MockToolModel):
+        def _generate(self, *args, **kwargs):
+            raise TransientError("private")
+
+    budget = SharedBudget(per_day=2)
+    budget.reserve("session", 2)
+    pair = Experiment(PairConfig(mode=LIVE), mock_models=(
+        Unavailable(messages=iter([])), MockToolModel(messages=iter([])),
+    ), reserve_next=lambda: budget.reserve("session"))
+    pair.step()
+    assert pair.finished and pair.closed
+    assert [r.model_calls for r in pair.runs] == [1, 0]
+    assert all(r.mission.state.reason == "shared_limit" for r in pair.runs)
+    assert success_summary(comparison_rows([pair.result()], LIVE))["completed_missions"] == 0
 
 
 def test_known_invalid_and_unauthorized_tools_are_recorded_without_mutation():

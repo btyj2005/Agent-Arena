@@ -6,7 +6,7 @@ import streamlit as st
 from agents.nvidia import DEFAULT_ENDPOINT, DEFAULT_MODEL, MINIMAX, MODEL_NAMES, ModelConfig
 from views.art import agent_avatar, motion_image, scene
 from views.render import card
-from views.state import publish_link
+from views.state import hosted, publish_link
 from views.tour import request_tour
 
 LESSONS = [
@@ -69,8 +69,9 @@ def overview_page(arena_page) -> None:
             elif st.button("Set up live duel", icon=":material/bolt:"):
                 st.session_state.next_game = "Model duel"
                 st.switch_page(arena_page)
-        st.write("In a live duel, each AI chooses its next move from what it can see. Use one NVIDIA Build key for "
-                 "both players, or try Practice with two simulated robots.")
+        invitation = ("Start a live duel without signing up, or try Practice with two simulated robots."
+                      if hosted() else "Connect NVIDIA in Settings for a live duel, or try Practice with two simulated robots.")
+        st.write("Each live AI chooses its next move from what it can see. " + invitation)
     else:
         st.write("Try two strategies in Practice or use Prompt test to compare instructions on your configured model.")
     with st.container(horizontal=True, vertical_alignment="center", key="about-project"):

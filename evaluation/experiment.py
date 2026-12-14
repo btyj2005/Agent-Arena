@@ -1,4 +1,5 @@
 """Pair configuration, execution, and objective measurements."""
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -57,7 +58,8 @@ class Frame:
 
 
 class Experiment:
-    def __init__(self, config: PairConfig, api_key: str = "", mock_models: tuple | None = None):
+    def __init__(self, config: PairConfig, api_key: str = "", mock_models: tuple | None = None,
+                 *, reserve_next: Callable[[], None] | None = None):
         self.config = config
         self.id = uuid4().hex[:12]
         self.started = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -77,6 +79,7 @@ class Experiment:
                 Mission(self.map, DIFFICULTIES[config.difficulty]), prompt, config.limits,
                 policy=None if live else DEMO_POLICIES[index],
                 config=config.model_for(index), api_key=api_key, model=mock_models[index] if mock_models else None,
+                reserve_next=reserve_next if live else None,
             ))
         self.frames = [self._frames()]
 
@@ -93,6 +96,9 @@ class Experiment:
         # Alternate first mover to reduce systematic ordering effects in provider requests.
         for index in ((0, 1) if len(self.frames) % 2 else (1, 0)):
             self.runs[index].step()
+            if self.runs[index].mission.state.reason == "shared_limit":
+                self.runs[1 - index].mission.end("interrupted", "shared_limit")
+                break
         self.frames.append(self._frames())
         self._release_if_finished()
 

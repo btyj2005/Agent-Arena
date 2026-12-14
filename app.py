@@ -8,7 +8,7 @@ from views.arena import arena_page
 from views.dashboard import dashboard_page
 from views.education import applications_page, how_page, overview_page
 from views.lab import lab_page
-from views.state import archive, connect_visitor, initialize, publish_link, save_setting
+from views.state import archive, connect_visitor, hosted, initialize, publish_link, save_setting
 from views.tour import request_tour
 
 st.set_page_config(page_title="Agent Arena", page_icon="⚡", layout="wide")
@@ -66,6 +66,8 @@ with st.container(key="arena-nav", horizontal=True, vertical_alignment="center",
                     archive(current)
                 st.session_state.visitor_nim_key = ""
                 st.rerun()
+        elif hosted():
+            st.caption("Live play is included. If the shared allowance runs out, Practice stays available.")
         else:
             st.caption("Use your own NVIDIA Build key for live matches and reports. Practice is free to try without one.")
             with st.form("connect-nvidia", clear_on_submit=True, border=False):

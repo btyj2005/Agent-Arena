@@ -5,11 +5,12 @@ import plotly.express as px
 import streamlit as st
 
 from agents.nvidia import MODEL_NAMES, ModelConfig
+from agents.quota import SharedLimitReached
 from evaluation.experiment import DEMO, LIVE
 from evaluation.metrics import as_csv, comparison_rows, success_summary
 from evaluation.report import live_report
 from views.art import COLORS
-from views.state import api_key
+from views.state import SHARED_NOTICE, live_access
 
 CHARTS = {
     "Energy remaining": "energy_remaining", "Energy used": "energy_used",
@@ -96,14 +97,17 @@ def dashboard_page() -> None:
         st.caption("Generate one optional NVIDIA explanation of already calculated metrics. This is a separate request.")
         reports = st.session_state.setdefault("reports", {})
         if selected not in reports and st.button("Explain these results"):
-            key_value = api_key()
-            if not key_value:
-                st.warning("Open Settings in the navigation bar to add your NVIDIA key.")
-                return
             chosen = next(item for item in eligible if item["id"] == selected)
             try:
+                model = ModelConfig(**chosen["model"])
+                key_value, _ = live_access(model)
+                if not key_value:
+                    st.warning("Connect NVIDIA under Settings to generate a report.")
+                    return
                 with st.spinner("Generating and validating the report…"):
-                    reports[selected] = live_report(chosen, ModelConfig(**chosen["model"]), key_value)
+                    reports[selected] = live_report(chosen, model, key_value)
+            except SharedLimitReached:
+                st.warning(SHARED_NOTICE)
             except Exception:
                 st.error("The report request failed or returned invalid structured output. Raw results are available above.")
         if selected in reports:

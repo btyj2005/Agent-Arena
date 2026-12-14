@@ -1,5 +1,6 @@
 """Bounded, replayable turn controllers for separate demo and live missions."""
 import asyncio
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 import json
 from time import perf_counter
@@ -11,6 +12,7 @@ from langsmith import tracing_context
 from pydantic import ValidationError
 
 from agents.nvidia import RETRYABLE, ModelConfig, create_model, error_code
+from agents.quota import SharedLimitReached
 from agents.tools import mission_tools
 from game.engine import ActionPurpose, Mission, Trace
 from game.maps import Difficulty
@@ -96,6 +98,7 @@ class AgentRun:
     def __init__(
         self, mission: Mission, prompt: Material, limits: Limits, *, policy: str | None = None,
         config: ModelConfig | None = None, api_key: str = "", model=None,
+        reserve_next: Callable[[], None] | None = None,
     ):
         self.mission = mission
         self.prompt = prompt
@@ -130,6 +133,9 @@ class AgentRun:
             for attempt in range(2):
                 if self.model_calls >= limits.model_calls:
                     raise ModelBudgetExceeded()
+                # Opening requests are reserved as a pair before creating either client.
+                if reserve_next and self.model_calls:
+                    reserve_next()
                 self.model_calls += 1
                 try:
                     response = await handler(request)
@@ -229,6 +235,8 @@ class AgentRun:
                     ))
             elif len(self.mission.events) > previous_count:
                 self.no_tool_turns = 0
+        except SharedLimitReached:
+            self.mission.end("interrupted", "shared_limit")
         except ModelBudgetExceeded:
             self.mission.end("limit", "model_budget")
         except TimeoutError:

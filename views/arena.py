@@ -8,6 +8,7 @@ from time import monotonic
 import streamlit as st
 
 from agents.nvidia import DEFAULT_ENDPOINT, DEFAULT_MODEL, MINIMAX, MISTRAL, MODEL_NAMES, ModelConfig
+from agents.quota import SharedLimitReached
 from agents.run import DEMO_POLICIES, describe_action, explain_action
 from evaluation.experiment import DEMO, LIVE, LABELS, Experiment, PairConfig
 from game.engine import Mission, Snapshot
@@ -15,7 +16,7 @@ from game.maps import DIFFICULTIES, LAYOUTS, difficulty_name, make_map
 from prompts.profiles import PROFILES
 from views.art import agent_avatar
 from views.render import LEGEND, agent_panel, board
-from views.state import api_key, archive
+from views.state import SHARED_NOTICE, archive, hosted, live_access, live_available
 from views.tour import render_tour, request_tour
 
 PRACTICE = "Practice"
@@ -34,13 +35,14 @@ REASONS = {
     "time_budget": "Time limit reached.",
     "no_tool_selected": "The model ended two turns without selecting a usable tool.",
     "demo_route_ended": "The demo route ended.",
-    "authentication_failed": "Check your NVIDIA key and model access.",
+    "authentication_failed": "NVIDIA could not authorize this match. Try Practice for now.",
     "rate_limited": "NVIDIA rate limit reached. Try again later.",
     "request_timeout": "The model took too long to reply.",
     "provider_unavailable": "The model is temporarily unavailable.",
     "model_or_endpoint_rejected": "NVIDIA rejected this model or request. Try another model.",
     "provider_error": "The model service could not complete the turn.",
     "stopped_by_visitor": "Stopped by the player.",
+    "shared_limit": SHARED_NOTICE,
 }
 
 
@@ -79,9 +81,9 @@ def _setup() -> None:
             profiles = (defaults["alpha"], defaults["beta"])
             opponent = None
             if mode == PRACTICE:
-                st.caption("Two simulated robots. Play without an API key.")
+                st.caption("Two simulated robots. No setup needed.")
             elif mode == DUEL:
-                st.caption("One prompt, two live models. Both use your NVIDIA key.")
+                st.caption("Two live AI models get the same instructions.")
                 challengers = [name for name in (MINIMAX, MISTRAL, DEFAULT_MODEL) if name != model.model]
                 opponent = st.selectbox("Beta model", challengers, format_func=MODEL_NAMES.get, filter_mode=None)
                 profiles = ("Engineered", "Engineered")
@@ -109,8 +111,10 @@ def _setup() -> None:
                     )
                     st.button("Shuffle", icon=":material/shuffle:", on_click=_shuffle)
             live = mode != PRACTICE
-            if live and not api_key():
+            if live and not live_available():
                 st.caption("Open Settings in the top bar to connect NVIDIA Build.")
+            elif live and hosted() and not session.visitor_nim_key:
+                st.caption("Live play is included while shared capacity lasts.")
             start = st.button("Start match", type="primary", icon=":material/play_arrow:", width="stretch",
                               key="start-match")
             config = PairConfig(
@@ -135,17 +139,22 @@ def _setup() -> None:
 
 
 def _start(config: PairConfig, mode: str) -> None:
-    key = api_key() if config.mode == LIVE else ""
-    if config.mode == LIVE and not key:
-        st.warning("Add your NVIDIA key above, or choose Practice to play without one.")
-        return
     if any(p == "Custom" and not c.strip() for p, c in zip(config.profiles, config.custom)) and config.mode == LIVE:
         st.warning("Write your custom instructions in Prompt Lab first.")
         return
     try:
-        pair = Experiment(config, key)
+        key, reserve_next = "", None
+        if config.mode == LIVE:
+            key, reserve_next = live_access(config.model_for(0), config.model_for(1))
+            if not key:
+                st.warning("Connect NVIDIA under Settings or choose Practice.")
+                return
+        pair = Experiment(config, key, reserve_next=reserve_next)
+    except SharedLimitReached:
+        st.warning(SHARED_NOTICE)
+        return
     except Exception:
-        st.error("The model could not connect. Check the selected model and API key, then try again.")
+        st.error("The live model could not connect. Try again later or choose Practice.")
         return
     session = st.session_state
     defaults = session.defaults

@@ -21,7 +21,7 @@ I built this project to apply lessons from NVIDIA’s *Building LLM Applications
 2. Choose **Practice** to play without a key. Pick a map and difficulty, then select **Start match** for the first turn. **Shuffle** changes the map orientation. Easy gives you 44 energy and 52 actions, Normal starts with 35 and 44, and Hard starts with 29 and 36.
 3. Use **Next turn** or **Auto play**. Follow purple Alpha and teal Beta in **Mission chat**. Tap or hover over tiles for details. **Agent view** limits the map to each robot’s current observation. Open **Technical details** to inspect tool arguments and results.
 4. After the match, use **Replay** to revisit turns from this session. Open **Results** for charts and CSV or JSON exports. Practice matches appear under **Deterministic demo**.
-5. To play live, enter your own NVIDIA Build key under **Settings** and select **Use for this session**. The input clears after submission. **Disconnect** removes the key and stops an active live match. Select **Model duel** to compare two models, or apply profiles in **Prompt Lab** and use **Prompt test**. Live decisions begin when you start a match. Both live modes appear under **NVIDIA live** in Results.
+5. Select **Model duel** to compare two live models, or apply profiles in **Prompt Lab** and use **Prompt test**. The public demo includes live requests while shared capacity is available. No sign-up or personal API key is needed. Live decisions begin when you start a match. Both live modes appear under **NVIDIA live** in Results.
 
 Open **How to play** during a match to pause automatic turns. Use Back, Next or the arrow keys to move through the tour. Choose **Skip tutorial** or press Escape to exit. **Learn → How It Works** explains prompts, tools, memory and evaluation with examples from the game. Use **Settings → Reduce motion** to turn off movement effects across the app. Device preferences for reduced motion also apply.
 
@@ -99,7 +99,11 @@ On macOS or Linux, create the environment with `python3.12 -m venv .venv` and us
 
 ### NVIDIA API configuration
 
-**Settings** accepts a visitor's own API key for their current session. For CLI trials, copy [.env.example](.env.example) to `.env` and set `NVIDIA_API_KEY`. If running the UI privately, set `ARENA_ALLOW_SERVER_KEY=1` to let that local app use a key from the environment or local Streamlit secrets. Leave this setting unset on public deployments. Model and trusted endpoint are operator settings through `ARENA_NVIDIA_MODEL` and `ARENA_NVIDIA_BASE_URL`. The default is the documented tool-capable [Nemotron 3.5 Lightning](https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b).
+To provide hosted live play, set `ARENA_HOSTED_KEY` in the deployment’s private Streamlit Secrets editor. Never put its value in version control. Remove that secret and restart the app to disable shared access. Use a dedicated development key with provider-side controls where available.
+
+Hosted requests use the approved NVIDIA Build models at the default endpoint. The app reserves both opening requests together, then counts subsequent attempts, retries and optional reports. Each server process allows up to 30 requests per rolling minute and 480 per rolling day, with up to 128 per browser session per hour. These in-memory limits reset on process restart and apply independently to each replica. They cannot enforce a provider billing limit. Practice always runs locally on the server without model requests.
+
+On deployments without hosted access, visitors can enter their own key in **Settings**. For CLI trials, copy [.env.example](.env.example) to `.env` and set `NVIDIA_API_KEY`. For a private local UI, `ARENA_ALLOW_SERVER_KEY=1` enables the same guarded access with the local key. Model and trusted endpoint are operator settings through `ARENA_NVIDIA_MODEL` and `ARENA_NVIDIA_BASE_URL`. The default is [Nemotron 3.5 Lightning](https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b).
 
 ### Reproduce an experiment
 
