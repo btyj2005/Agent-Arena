@@ -1,0 +1,8 @@
+streamlit==1.68.0
+langchain==1.6.0
+langchain-core==1.9.4
+langchain-nvidia-ai-endpoints==1.5.0
+langsmith==0.16.12
+plotly==6.9.0
+python-dotenv==1.2.4
+pydantic==2.14.4

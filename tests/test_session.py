@@ -1,0 +1,40 @@
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+from evaluation.experiment import Experiment, PairConfig
+
+APP = Path(__file__).resolve().parents[1] / "app.py"
+
+
+def test_streamlit_reruns_keep_a_single_session_and_a_separate_visitor_starts_clean():
+    first = AppTest.from_file(APP, default_timeout=10).run()
+    assert not first.exception
+    assert any("Agent Arena" in item.value for item in first.markdown)
+    assert first.session_state["pair"] is None
+    first.session_state["custom_alpha"] = "Keep a record of walls."
+    first.run()
+    assert not first.exception
+    assert first.session_state["custom_alpha"] == "Keep a record of walls."
+    second = AppTest.from_file(APP, default_timeout=10).run()
+    assert not second.exception
+    assert second.session_state["custom_alpha"] == ""
+    assert second.session_state["history"] == []
+
+
+def test_replay_frames_are_immutable_and_an_interruption_does_not_double_count():
+    pair = Experiment(PairConfig())
+    pair.step()
+    initial = pair.frames[0]
+    first = pair.frames[1]
+    pair.step()
+    assert pair.frames[0] == initial
+    assert first[0].event_count == 1
+    assert pair.frames[-1][0].event_count == 2
+    pair.stop()
+    assert pair.finished and pair.closed
+    final_frame_count = len(pair.frames)
+    pair.stop()
+    pair.step()
+    assert len(pair.frames) == final_frame_count
+    assert all(row["outcome"] == "interrupted" for row in pair.result()["agents"])
